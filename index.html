@@ -1,0 +1,1879 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>おうち在庫管理（川沿・星置）</title>
+<style>
+:root{
+  --primary:#4f46e5;
+  --primary-soft:#eef2ff;
+  --teal:#0d9488;
+  --ink:#1e293b;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --bg:#f8fafc;
+  --white:#ffffff;
+  --red:#e11d48;
+  --red-soft:#ffe4e6;
+  --amber:#d97706;
+  --amber-soft:#fef3c7;
+  --green:#059669;
+  --green-soft:#d1fae5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;padding-bottom:84px;user-select:none}
+button{font:inherit;border:0;cursor:pointer;font-weight:700;border-radius:12px;transition:transform .1s}
+button:active{transform:scale(.96)}
+.hidden{display:none!important}
+
+/* ヘッダー */
+header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
+.header-inner{max-width:680px;margin:auto;padding:12px 16px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-icon{width:38px;height:38px;border-radius:12px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:20px;flex:none;box-shadow:0 2px 6px rgba(79,70,229,.25)}
+h1{font-size:17px;margin:0;font-weight:800;color:#0f172a;line-height:1.2}
+.subtitle{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-actions{display:flex;align-items:center;gap:6px;flex:none}
+.sync-pill{font-size:10px;font-weight:800;padding:5px 8px;border-radius:99px;background:#f1f5f9;color:var(--muted);border:1px solid var(--line);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.sync-pill.online{background:var(--green-soft);color:var(--green);border-color:#a7f3d0}
+.sync-pill.syncing{background:var(--amber-soft);color:var(--amber);border-color:#fde68a}
+.btn-add{background:var(--primary);color:#fff;padding:9px 13px;font-size:13px;box-shadow:0 2px 6px rgba(79,70,229,.25);white-space:nowrap;flex:none}
+.btn-gear{width:38px;height:38px;background:var(--white);border:1px solid var(--line);color:#334155;font-size:17px;display:grid;place-items:center;padding:0;flex:none;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+
+/* 拠点タブ */
+.loc-tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#f1f5f9;padding:4px;border-radius:14px;gap:4px}
+.loc-tabs button{background:transparent;color:var(--muted);padding:8px 4px;font-size:12px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loc-tabs button.active{background:var(--white);color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.loc-tabs button#loc-btn-home1.active{color:var(--primary)}
+.loc-tabs button#loc-btn-home2.active{color:var(--teal)}
+
+/* メイン */
+main{max-width:680px;margin:auto;padding:16px}
+
+/* ステータス集計 */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stat-card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.stat-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800}
+.stat-head.out{color:var(--red)}
+.stat-head.low{color:var(--amber)}
+.stat-head.ok{color:var(--green)}
+.dot{width:8px;height:8px;border-radius:99px}
+.stat-num{font-size:22px;font-weight:800;color:#0f172a;margin-top:4px}
+.stat-num small{font-size:11px;font-weight:600;color:var(--muted);margin-left:2px}
+
+/* ビュー切り替え */
+.view-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.view-tabs{display:inline-flex;background:#e2e8f0;padding:4px;border-radius:14px;gap:4px}
+.view-tabs button{background:transparent;color:#475569;padding:8px 14px;font-size:12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px}
+.view-tabs button.active{background:var(--white);color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.view-tabs button.shop-active{background:var(--red);color:#fff}
+.badge-pill{background:var(--red);color:#fff;font-size:10px;padding:2px 6px;border-radius:99px;font-weight:800}
+.shop-active .badge-pill{background:#fff;color:var(--red)}
+.btn-clear-filter{background:#e2e8f0;color:#334155;font-size:11px;padding:7px 10px;border-radius:99px}
+
+/* 買い物バナー＆自由追加 */
+.shop-banner{background:var(--red-soft);border:1px solid #fecdd3;border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.shop-banner-text p{margin:0;font-size:13px;font-weight:800;color:#9f1239}
+.shop-banner-text span{font-size:11px;color:#be123c}
+.btn-copy{background:var(--red);color:#fff;padding:9px 12px;font-size:12px;white-space:nowrap;flex:none}
+
+.manual-card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.manual-heading{font-size:12px;font-weight:800;color:#334155;margin-bottom:8px}
+.manual-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.manual-row input,.manual-row select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.btn-manual-add{background:var(--primary);color:#fff;padding:8px 14px;font-size:12px}
+.manual-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid var(--line);font-size:13px}
+.manual-item.done{opacity:.55;text-decoration:line-through}
+.manual-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 設定・カテゴリ・クラウド同期・バックアップ */
+.io-panel{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.io-textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:monospace;font-size:11px;resize:vertical;user-select:text}
+.btn-mini{background:#f1f5f9;color:#334155;padding:7px 11px;font-size:12px;border-radius:10px}
+.btn-mini.danger{background:var(--red-soft);color:var(--red)}
+.section-sub-label{font-size:12px;font-weight:800;color:#475569;margin-bottom:8px}
+.cat-manage-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.cat-manage-info{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:800}
+.cloud-status-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* 検索・カテゴリ */
+.search-box{width:100%;border:1px solid var(--line);background:var(--white);border-radius:14px;padding:11px 14px;font:inherit;font-size:14px;margin-bottom:10px;outline:none;user-select:text}
+.search-box:focus{border-color:var(--primary)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{background:var(--white);border:1px solid var(--line);color:#475569;padding:7px 12px;font-size:12px;border-radius:99px;white-space:nowrap;flex:none}
+.chips button.active{background:#0f172a;color:#fff;border-color:#0f172a}
+
+/* 商品カード */
+.items-list{display:flex;flex-direction:column;gap:10px}
+.items-list.single-loc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.items-list.single-loc-grid .empty-box{grid-column:1 / -1}
+.items-list.single-loc-grid .item-card{padding:11px;border-radius:16px}
+.items-list.single-loc-grid .item-top{margin-bottom:8px;gap:6px}
+.items-list.single-loc-grid .item-emoji{width:30px;height:30px;font-size:15px;border-radius:9px}
+.items-list.single-loc-grid .item-name{font-size:13px}
+.items-list.single-loc-grid .btn-edit{width:26px;height:26px;font-size:12px;border-radius:8px}
+.items-list.single-loc-grid .home-box{padding:8px;border-radius:12px}
+.items-list.single-loc-grid .btn-step{width:28px;height:28px;font-size:15px}
+.items-list.single-loc-grid .stock-val{font-size:14px}
+.item-card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 1px 3px rgba(15,23,42,.03);border-left-width:5px}
+.item-card.out{border-left-color:var(--red)}
+.item-card.low{border-left-color:var(--amber)}
+.item-card.ok{border-left-color:var(--green)}
+.item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.item-info{display:flex;align-items:center;gap:10px;min-width:0}
+.item-emoji{width:38px;height:38px;border-radius:12px;background:#f1f5f9;display:grid;place-items:center;font-size:18px;flex:none}
+.item-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.item-name{margin:0;font-size:15px;font-weight:800;color:#0f172a}
+.status-badge{font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px}
+.status-badge.out{background:var(--red-soft);color:var(--red)}
+.status-badge.low{background:var(--amber-soft);color:var(--amber)}
+.status-badge.ok{background:var(--green-soft);color:var(--green)}
+.buy-total-badge{background:#0f172a;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px}
+.item-meta{font-size:11px;color:var(--muted);margin-top:3px}
+.btn-edit{width:32px;height:32px;border-radius:10px;background:#f8fafc;color:#475569;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+
+/* 2拠点ボックス */
+.stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.home-box{border-radius:14px;padding:10px;border:1px solid var(--line);background:#f8fafc}
+.home-box.out{background:#fff1f2;border-color:#fecdd3}
+.home-box.low{background:#fffbeb;border-color:#fde68a}
+.home-box-head{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px}
+.home-label{font-size:11px;font-weight:800}
+.home-label.h1{color:var(--primary)}
+.home-label.h2{color:var(--teal)}
+.remain-text{font-size:10px;font-weight:700;color:var(--muted)}
+.counter-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.btn-step{width:32px;height:32px;border-radius:10px;font-size:17px;display:grid;place-items:center;flex:none}
+.btn-step.minus{background:#fff;border:1px solid var(--line);color:#334155}
+.btn-step.plus-h1{background:var(--primary);color:#fff}
+.btn-step.plus-h2{background:var(--teal);color:#fff}
+.stock-val{font-size:16px;font-weight:800;color:#0f172a;text-align:center;line-height:1.1}
+.stock-val small{display:block;font-size:10px;font-weight:700;color:var(--muted)}
+.stock-val.inline-val small{display:inline;margin-left:2px}
+.no-buy-label{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:12px 0}
+.btn-bought{width:100%;margin-top:8px;background:var(--green);color:#fff;padding:7px 8px;font-size:11px;border-radius:10px}
+
+/* 空状態 */
+.empty-box{background:var(--white);border:1px dashed #cbd5e1;border-radius:18px;padding:36px 16px;text-align:center}
+.empty-icon{font-size:36px;margin-bottom:8px}
+.empty-title{margin:0;font-size:15px;font-weight:800;color:#334155}
+.empty-sub{margin:4px 0 0;font-size:12px;color:var(--muted)}
+
+/* モーダル */
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:56px 14px 14px}
+.modal-card{background:var(--white);width:100%;max-width:460px;max-height:84vh;overflow-y:auto;border-radius:22px;padding:18px;box-shadow:0 20px 40px rgba(15,23,42,.25)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.modal-head h2{margin:0;font-size:17px;font-weight:800}
+.btn-icon{width:32px;height:32px;border-radius:10px;background:#f1f5f9;color:#475569;display:grid;place-items:center}
+.form-group{margin-bottom:12px}
+.form-group>label{display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:5px}
+.form-control{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;color:var(--ink);user-select:text}
+.form-control.num-center{text-align:center;font-weight:800;font-size:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid-alert-memo{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.sub-panel{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.home-input-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+.btn-primary{background:var(--primary);color:#fff;padding:12px 16px;font-size:14px}
+.btn-full{width:100%}
+.modal-actions{display:flex;gap:8px;margin-top:14px}
+.btn-danger-outline{background:var(--red-soft);color:var(--red);padding:12px 14px;font-size:13px}
+
+/* 設定メニュー選択肢 */
+.settings-menu-btn{width:100%;background:var(--white);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;align-items:center;justify-content:space-between;text-align:left;box-shadow:0 1px 3px rgba(15,23,42,.03)}
+.settings-menu-btn-left{display:flex;align-items:center;gap:12px}
+.settings-menu-icon{width:38px;height:38px;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:18px;flex:none}
+.settings-menu-title{font-size:14px;font-weight:800;color:#0f172a}
+.settings-menu-desc{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* トースト */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:all .2s;z-index:60;white-space:nowrap;box-shadow:0 6px 18px rgba(15,23,42,.25)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="top-row">
+      <div class="brand">
+        <div class="brand-icon">🏠</div>
+        <div style="min-width:0">
+          <h1>おうち在庫管理</h1>
+          <div class="subtitle" id="header-subtitle">川沿(実家)と星置(自宅)のストック管理</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="sync-status-pill" class="sync-pill" onclick="openSettingsPanel('sync')" title="同期設定">端末保存</button>
+        <button type="button" class="btn-add" onclick="openAddModal()">＋ 追加</button>
+        <button type="button" class="btn-gear" onclick="openSettingsMenu()" aria-label="設定">⚙️</button>
+      </div>
+    </div>
+
+    <div class="loc-tabs">
+      <button type="button" id="loc-btn-both" class="active" onclick="setLocationFilter('both')">2軒比較</button>
+      <button type="button" id="loc-btn-home1" onclick="setLocationFilter('home1')">川沿(実家)</button>
+      <button type="button" id="loc-btn-home2" onclick="setLocationFilter('home2')">星置(自宅)</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ステータス集計（在庫一覧のときだけ表示） -->
+  <section id="stats-section" class="stats">
+    <button type="button" class="stat-card out" onclick="filterByStatus('out')">
+      <div class="stat-head out"><span>在庫切れ</span><span class="dot" style="background:var(--red)"></span></div>
+      <div class="stat-num" id="count-out">0<small>件</small></div>
+    </button>
+    <button type="button" class="stat-card low" onclick="filterByStatus('low')">
+      <div class="stat-head low"><span>残りわずか</span><span class="dot" style="background:var(--amber)"></span></div>
+      <div class="stat-num" id="count-low">0<small>件</small></div>
+    </button>
+    <button type="button" class="stat-card ok" onclick="filterByStatus('ok')">
+      <div class="stat-head ok"><span>十分あり</span><span class="dot" style="background:var(--green)"></span></div>
+      <div class="stat-num" id="count-ok">0<small>件</small></div>
+    </button>
+  </section>
+
+  <!-- ビュー切り替え -->
+  <section class="view-bar">
+    <div class="view-tabs">
+      <button type="button" id="view-btn-all" class="active" onclick="setView('all')">在庫一覧</button>
+      <button type="button" id="view-btn-shopping" onclick="setView('shopping')">
+        <span>買い物リスト</span>
+        <span id="shopping-badge" class="badge-pill hidden">0</span>
+      </button>
+    </div>
+    <button type="button" id="clear-status-btn" class="btn-clear-filter hidden" onclick="filterByStatus('all')">
+      <span id="status-filter-label">絞り込み中</span> ✕
+    </button>
+  </section>
+
+  <!-- 買い物リスト用コピーバー -->
+  <section id="shopping-action-bar" class="shop-banner hidden">
+    <div class="shop-banner-text">
+      <p>お買い物リストをまとめてコピー</p>
+      <span>買う個数つきでLINE等に貼れます</span>
+    </div>
+    <button type="button" class="btn-copy" onclick="copyShoppingList()">📋 リストをコピー</button>
+  </section>
+
+  <!-- 買い物リスト自由追加 -->
+  <section id="shopping-extra-section" class="manual-card hidden">
+    <div class="manual-heading">📝 買い物リストに自分で追加</div>
+    <div class="manual-row">
+      <input type="text" id="manual-name" placeholder="例：牛乳、単3電池、お刺身" style="flex:1;min-width:140px" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualItem();}">
+      <input type="number" id="manual-qty" value="1" min="1" style="width:62px;text-align:center">
+      <select id="manual-unit" style="width:86px"></select>
+      <select id="manual-loc" style="width:94px">
+        <option value="both">共通</option>
+        <option id="manual-opt-home1" value="home1">川沿(実家)</option>
+        <option id="manual-opt-home2" value="home2">星置(自宅)</option>
+      </select>
+      <button type="button" class="btn-manual-add" onclick="addManualItem()">追加</button>
+    </div>
+    <div id="manual-list" style="display:flex;flex-direction:column;gap:6px"></div>
+  </section>
+
+  <!-- 設定（拠点名編集・カテゴリー編集・クラウド同期・バックアップ）画面 -->
+  <section id="io-section" class="io-panel hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div id="settings-sub-title" style="font-size:15px;font-weight:800;color:#0f172a">⚙️ 設定</div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn-mini" onclick="openSettingsMenu()">メニューへ</button>
+        <button type="button" class="btn-mini" onclick="setView('all')">在庫一覧に戻る</button>
+      </div>
+    </div>
+
+    <!-- 2拠点の編集 -->
+    <div id="settings-houses-panel" class="sub-panel" style="margin-bottom:0">
+      <div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:8px">🏠 2拠点の編集</div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:800;color:var(--primary);margin-bottom:4px">拠点1の名前</label>
+          <input type="text" id="setting-home1-name" class="form-control" placeholder="例：川沿(実家)">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:800;color:var(--teal);margin-bottom:4px">拠点2の名前</label>
+          <input type="text" id="setting-home2-name" class="form-control" placeholder="例：星置(自宅)">
+        </div>
+      </div>
+      <button type="button" class="btn-primary btn-full" style="padding:9px;font-size:13px" onclick="saveHouseNames()">拠点名を保存する</button>
+    </div>
+
+    <!-- カテゴリーの編集 -->
+    <div id="settings-categories-panel" class="sub-panel" style="margin-bottom:0;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;font-weight:800;color:#334155">🏷️ カテゴリーの追加・編集</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="new-cat-icon" class="form-control" value="📦" maxlength="4" style="width:52px;text-align:center;padding:8px" placeholder="絵文字">
+        <input type="text" id="new-cat-name" class="form-control" style="flex:1;padding:8px 10px" placeholder="新しいカテゴリー名（例：ペット・薬）" onkeydown="if(event.key==='Enter'){event.preventDefault();addCategory();}">
+        <button type="button" class="btn-manual-add" onclick="addCategory()">追加</button>
+      </div>
+      <div id="category-manage-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+
+    <!-- Googleログイン＆クラウド自動同期 -->
+    <div id="settings-sync-panel" class="sub-panel" style="margin-bottom:0;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;font-weight:800;color:#334155">☁️ Googleログイン＆自動クラウド同期</div>
+      <div style="font-size:12px;color:var(--muted)">Firebaseの設定を1回保存してGoogleログインすると、AndroidとiPadで在庫がリアルタイムに自動同期されます。</div>
+
+      <div class="cloud-status-card">
+        <div style="min-width:0">
+          <div id="cloud-user-status" style="font-size:12px;font-weight:800;color:#0f172a">未ログイン（端末内のみ保存中）</div>
+          <div id="cloud-user-email" style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">設定を保存後にログインできます</div>
+        </div>
+        <div style="display:flex;gap:6px;flex:none">
+          <button type="button" id="btn-google-login" class="btn-primary" style="padding:8px 12px;font-size:12px" onclick="signInWithGoogle()">Googleでログイン</button>
+          <button type="button" id="btn-google-logout" class="btn-mini hidden" onclick="signOutGoogle()">ログアウト</button>
+        </div>
+      </div>
+
+      <div>
+        <label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">Firebase設定（firebaseConfig の内容）</label>
+        <textarea id="firebase-config-input" class="io-textarea" placeholder='Firebaseの「const firebaseConfig = { ... };」をそのまま貼り付けてください'></textarea>
+      </div>
+      <div class="manual-row" style="margin-bottom:0">
+        <button type="button" class="btn-primary" style="padding:8px 14px;font-size:12px" onclick="saveFirebaseConfig()">設定を保存して接続</button>
+        <button type="button" class="btn-mini" onclick="forceCloudPull()">☁️ クラウドから最新読込</button>
+        <button type="button" class="btn-mini danger" onclick="clearFirebaseConfig()">設定解除</button>
+      </div>
+    </div>
+
+    <!-- 共有・バックアップ -->
+    <div id="settings-backup-panel" class="sub-panel" style="margin-bottom:0;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;font-weight:800;color:#334155">🔄 共有・バックアップ（テキスト保存）</div>
+      <div style="font-size:12px;color:var(--muted)">バックアップ用テキストをコピーしてメモやLINEに保存したり、貼り付けて復元できます。</div>
+      <div class="manual-row">
+        <button type="button" class="btn-mini" onclick="exportBackupData()">データを書き出す</button>
+        <button type="button" class="btn-mini" style="background:var(--primary);color:#fff" onclick="importBackupData()">テキストから復元</button>
+        <button type="button" class="btn-mini danger" onclick="resetBackupData()">初期状態に戻す</button>
+      </div>
+      <textarea id="io-textarea" class="io-textarea" placeholder="ここにバックアップデータが表示されます"></textarea>
+    </div>
+  </section>
+
+  <!-- 買い物リスト時の見出し -->
+  <div id="shopping-items-heading" class="section-sub-label hidden">🛒 在庫不足の商品（買う個数を調整できます）</div>
+
+  <!-- 検索・カテゴリ -->
+  <input type="text" id="search-input" class="search-box" oninput="renderItems()" placeholder="🔍 商品名で検索（例：柔軟剤、洗剤、お米、醤油...）">
+
+  <div class="chips" id="category-filters"></div>
+
+  <!-- 一覧 -->
+  <section id="items-container" class="items-list"></section>
+</main>
+
+<!-- 商品追加・編集モーダル -->
+<div id="item-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="modal-title">新しい商品を登録</h2>
+      <button type="button" class="btn-icon" onclick="closeModal()">✕</button>
+    </div>
+
+    <form id="item-form" onsubmit="handleFormSubmit(event)">
+      <input type="hidden" id="edit-id">
+
+      <div class="form-group">
+        <label>商品名 <span style="color:var(--red)">*</span></label>
+        <input type="text" id="item-name" class="form-control" required placeholder="例：柔軟剤（詰め替え）、お米 5kg、卵">
+      </div>
+
+      <div class="grid-2 form-group">
+        <div>
+          <label>カテゴリ</label>
+          <select id="item-category" class="form-control"></select>
+        </div>
+        <div>
+          <label>在庫の単位</label>
+          <select id="item-unit" class="form-control"></select>
+        </div>
+      </div>
+
+      <div class="grid-2 form-group">
+        <div>
+          <label>買う単位（任意）</label>
+          <select id="item-buy-unit" class="form-control"></select>
+        </div>
+        <div>
+          <label>1買う単位あたりの在庫数</label>
+          <input type="number" id="item-pack-size" class="form-control num-center" min="1" value="1">
+        </div>
+      </div>
+
+      <div class="sub-panel">
+        <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:8px">🏠 それぞれの家の現在の在庫数</label>
+        <div class="grid-2">
+          <div class="home-input-card">
+            <label id="modal-label-home1" for="item-stock-home1" style="font-size:11px;font-weight:800;color:var(--primary);display:block;margin-bottom:4px">川沿(実家)</label>
+            <input type="number" id="item-stock-home1" class="form-control num-center" min="0" value="1" required>
+          </div>
+          <div class="home-input-card">
+            <label id="modal-label-home2" for="item-stock-home2" style="font-size:11px;font-weight:800;color:var(--teal);display:block;margin-bottom:4px">星置(自宅)</label>
+            <input type="number" id="item-stock-home2" class="form-control num-center" min="0" value="1" required>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-alert-memo form-group">
+        <div>
+          <label>アラート基準</label>
+          <input type="number" id="item-threshold" class="form-control num-center" min="0" value="1" required>
+        </div>
+        <div>
+          <label>メモ（任意）</label>
+          <input type="text" id="item-memo" class="form-control" placeholder="例：10個入り、特大サイズ">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="delete-item-btn" class="btn-danger-outline hidden" onclick="deleteCurrentItem()">削除</button>
+        <button type="submit" class="btn-primary btn-full">保存する</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 削除確認モーダル -->
+<div id="confirm-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeConfirmModal()">
+  <div class="modal-card" style="max-width:360px">
+    <div class="modal-head">
+      <h2>削除の確認</h2>
+      <button type="button" class="btn-icon" onclick="closeConfirmModal()">✕</button>
+    </div>
+    <p id="confirm-message" style="font-size:13px;color:#475569;margin:0 0 14px">この商品を削除しますか？</p>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-full" style="background:#f1f5f9;color:#334155;padding:11px" onclick="closeConfirmModal()">キャンセル</button>
+      <button type="button" class="btn-full" style="background:var(--red);color:#fff;padding:11px" onclick="executeDelete()">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 手動買い物アイテム在庫反映モーダル -->
+<div id="manual-sync-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeManualSyncModal()">
+  <div class="modal-card" style="max-width:380px">
+    <div class="modal-head">
+      <h2>在庫に反映しますか？</h2>
+      <button type="button" class="btn-icon" onclick="closeManualSyncModal()">✕</button>
+    </div>
+    <p id="manual-sync-message" style="font-size:13px;color:#475569;margin:0 0 14px"></p>
+    <div id="manual-sync-buttons" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<!-- 設定メニュー（選択肢）モーダル -->
+<div id="settings-menu-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettingsMenu()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>⚙️ 設定メニュー</h2>
+      <button type="button" class="btn-icon" onclick="closeSettingsMenu()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button type="button" class="settings-menu-btn" onclick="openSettingsPanel('sync')">
+        <div class="settings-menu-btn-left">
+          <div class="settings-menu-icon">☁️</div>
+          <div>
+            <div class="settings-menu-title">Googleログイン＆クラウド同期</div>
+            <div class="settings-menu-desc">AndroidとiPadで在庫データをリアルタイム共有</div>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:16px">›</span>
+      </button>
+      <button type="button" class="settings-menu-btn" onclick="openSettingsPanel('houses')">
+        <div class="settings-menu-btn-left">
+          <div class="settings-menu-icon">🏠</div>
+          <div>
+            <div class="settings-menu-title">2拠点の編集</div>
+            <div class="settings-menu-desc">川沿(実家)・星置(自宅)などの名前を変更</div>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:16px">›</span>
+      </button>
+      <button type="button" class="settings-menu-btn" onclick="openSettingsPanel('categories')">
+        <div class="settings-menu-btn-left">
+          <div class="settings-menu-icon">🏷️</div>
+          <div>
+            <div class="settings-menu-title">カテゴリーの編集</div>
+            <div class="settings-menu-desc">カテゴリーの追加・名前変更・並び替え・削除</div>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:16px">›</span>
+      </button>
+      <button type="button" class="settings-menu-btn" onclick="openSettingsPanel('backup')">
+        <div class="settings-menu-btn-left">
+          <div class="settings-menu-icon">🔄</div>
+          <div>
+            <div class="settings-menu-title">共有・バックアップ</div>
+            <div class="settings-menu-desc">データの書き出し・復元・初期化</div>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:16px">›</span>
+      </button>
+      <button type="button" class="settings-menu-btn" onclick="closeSettingsMenu();openHelpModal()">
+        <div class="settings-menu-btn-left">
+          <div class="settings-menu-icon">❓</div>
+          <div>
+            <div class="settings-menu-title">使い方ガイド</div>
+            <div class="settings-menu-desc">在庫管理や買い物リストの使い方</div>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:16px">›</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 使い方ガイドモーダル -->
+<div id="help-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeHelpModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>❓ 使い方ガイド</h2>
+      <button type="button" class="btn-icon" onclick="closeHelpModal()">✕</button>
+    </div>
+    <div class="sub-panel">
+      <div style="font-size:13px;font-weight:800;margin-bottom:4px">🏠 2軒の在庫管理</div>
+      <div style="font-size:12px;color:var(--muted)">「2軒比較」「川沿(実家)」「星置(自宅)」を切り替えて、「－」「＋」ボタンで在庫数を増減できます。よく使う単位は自動で上に並びます。</div>
+    </div>
+    <div class="sub-panel">
+      <div style="font-size:13px;font-weight:800;margin-bottom:4px">🛒 買い物リスト</div>
+      <div style="font-size:12px;color:var(--muted)">基準以下になった商品は買い物リストに表示され、買う個数も「－」「＋」で調整できます。「✔ 買った」を押すと買った分がそのまま在庫に反映されます。</div>
+    </div>
+    <div class="sub-panel">
+      <div style="font-size:13px;font-weight:800;margin-bottom:4px">☁️ Android・iPad同期＆カテゴリー編集</div>
+      <div style="font-size:12px;color:var(--muted)">右上の「⚙️」から、「Googleログイン＆クラウド同期」「2拠点の編集」「カテゴリーの編集」「共有・バックアップ」をいつでも管理できます。</div>
+    </div>
+    <button type="button" class="btn-primary btn-full" onclick="closeHelpModal()">閉じる</button>
+  </div>
+</div>
+
+<!-- トースト通知 -->
+<div id="toast" class="toast">保存しました</div>
+
+<!-- Firebase SDK（互換版・単一HTMLファイルで安全動作） -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const STORAGE_KEY = 'daily_stock_manager_initial_v3';
+const MANUAL_KEY = 'daily_stock_manager_manual_v1';
+const UNIT_USAGE_KEY = 'daily_stock_manager_units_v1';
+const HOUSES_KEY = 'daily_stock_manager_houses_v1';
+const CATEGORIES_KEY = 'daily_stock_manager_categories_v1';
+const FB_CONFIG_KEY = 'daily_stock_manager_fb_config_v1';
+const UPDATED_AT_KEY = 'daily_stock_manager_updated_at_v1';
+
+const DEFAULT_UNITS = ['個', '本', 'パック', '袋', '箱', 'ロール', '枚', '缶'];
+const DEFAULT_CATEGORIES = [
+  { name: '食品・飲料', icon: '🥫' },
+  { name: '洗濯・掃除', icon: '🧺' },
+  { name: 'バス・洗面', icon: '🛁' },
+  { name: 'キッチン', icon: '🍽️' },
+  { name: '紙類・日用雑貨', icon: '🧻' },
+  { name: 'その他', icon: '📦' }
+];
+
+let items = [];
+let manualItems = [];
+let unitUsage = {};
+let houseNames = { home1: '川沿(実家)', home2: '星置(自宅)' };
+let categories = [...DEFAULT_CATEGORIES];
+let localUpdatedAt = 0;
+
+let currentLocation = 'both';
+let currentView = 'all';
+let currentStatusFilter = 'all';
+let currentCategory = 'all';
+
+// Firebase 同期状態
+let fbApp = null;
+let fbAuth = null;
+let fbDb = null;
+let currentUser = null;
+let unsubscribeDoc = null;
+let isApplyingRemote = false;
+let cloudPushTimer = null;
+
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, s => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[s]));
+}
+
+function getCategoryIcon(catName) {
+  const found = categories.find(c => c.name === catName);
+  return found ? found.icon : '📦';
+}
+
+function loadItems() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    items = saved ? (Array.isArray(JSON.parse(saved)) ? JSON.parse(saved) : []) : [];
+  } catch (e) {
+    items = [];
+  }
+  try {
+    const rawManual = localStorage.getItem(MANUAL_KEY);
+    manualItems = rawManual ? JSON.parse(rawManual) : [];
+  } catch (e) {
+    manualItems = [];
+  }
+  try {
+    const rawUnits = localStorage.getItem(UNIT_USAGE_KEY);
+    unitUsage = rawUnits ? JSON.parse(rawUnits) : {};
+  } catch (e) {
+    unitUsage = {};
+  }
+  try {
+    const rawHouses = localStorage.getItem(HOUSES_KEY);
+    if (rawHouses) {
+      const parsedH = JSON.parse(rawHouses);
+      houseNames = {
+        home1: (parsedH.home1 || '川沿(実家)').trim(),
+        home2: (parsedH.home2 || '星置(自宅)').trim()
+      };
+    }
+  } catch (e) {
+    houseNames = { home1: '川沿(実家)', home2: '星置(自宅)' };
+  }
+  try {
+    const rawCats = localStorage.getItem(CATEGORIES_KEY);
+    if (rawCats) {
+      const parsedC = JSON.parse(rawCats);
+      if (Array.isArray(parsedC) && parsedC.length > 0) {
+        categories = parsedC;
+      }
+    }
+  } catch (e) {
+    categories = [...DEFAULT_CATEGORIES];
+  }
+  localUpdatedAt = Number(localStorage.getItem(UPDATED_AT_KEY)) || 0;
+}
+
+function saveItems(skipCloudSync = false) {
+  localUpdatedAt = Date.now();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(MANUAL_KEY, JSON.stringify(manualItems));
+    localStorage.setItem(UNIT_USAGE_KEY, JSON.stringify(unitUsage));
+    localStorage.setItem(HOUSES_KEY, JSON.stringify(houseNames));
+    localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+    localStorage.setItem(UPDATED_AT_KEY, String(localUpdatedAt));
+  } catch (e) {
+    // ストレージ制限時も画面動作を継続
+  }
+  if (!skipCloudSync && !isApplyingRemote) {
+    scheduleCloudPush();
+  }
+}
+
+/* ================= カテゴリー管理 ================= */
+function renderCategoryUI() {
+  // フィルターチップ
+  const filterContainer = document.getElementById('category-filters');
+  if (filterContainer) {
+    if (currentCategory !== 'all' && !categories.some(c => c.name === currentCategory)) {
+      currentCategory = 'all';
+    }
+    const chipsHtml = [
+      `<button type="button" data-cat="all" class="${currentCategory === 'all' ? 'active' : ''}" onclick="setCategory('all')">すべて</button>`
+    ];
+    categories.forEach(c => {
+      const isAct = currentCategory === c.name ? 'active' : '';
+      chipsHtml.push(
+        `<button type="button" data-cat="${esc(c.name)}" class="${isAct}" onclick="setCategory('${esc(c.name)}')">${esc(c.icon)} ${esc(c.name)}</button>`
+      );
+    });
+    filterContainer.innerHTML = chipsHtml.join('');
+  }
+
+  // 設定内のカテゴリー編集リスト
+  const manageList = document.getElementById('category-manage-list');
+  if (manageList) {
+    manageList.innerHTML = categories.map((c, idx) => `
+      <div class="cat-manage-item">
+        <div class="cat-manage-info">
+          <span style="font-size:17px">${esc(c.icon)}</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span>
+        </div>
+        <div style="display:flex;gap:4px;flex:none">
+          <button type="button" class="btn-mini" onclick="moveCategory(${idx},-1)" ${idx === 0 ? 'disabled style="opacity:.4"' : ''}>↑</button>
+          <button type="button" class="btn-mini" onclick="moveCategory(${idx},1)" ${idx === categories.length - 1 ? 'disabled style="opacity:.4"' : ''}>↓</button>
+          <button type="button" class="btn-mini" onclick="editCategoryItem(${idx})">編集</button>
+          <button type="button" class="btn-mini danger" onclick="deleteCategoryItem(${idx})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function populateCategorySelect(selectedCat) {
+  const sel = document.getElementById('item-category');
+  if (!sel) return;
+  const opts = categories.map(c =>
+    `<option value="${esc(c.name)}" ${selectedCat === c.name ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`
+  );
+  if (selectedCat && !categories.some(c => c.name === selectedCat)) {
+    opts.unshift(`<option value="${esc(selectedCat)}" selected>📦 ${esc(selectedCat)}</option>`);
+  }
+  sel.innerHTML = opts.join('');
+}
+
+function addCategory() {
+  const iconEl = document.getElementById('new-cat-icon');
+  const nameEl = document.getElementById('new-cat-name');
+  const name = (nameEl.value || '').trim();
+  const icon = (iconEl.value || '📦').trim() || '📦';
+  if (!name) {
+    showToast('カテゴリー名を入力してください');
+    return;
+  }
+  if (categories.some(c => c.name === name)) {
+    showToast('同じ名前のカテゴリーがすでにあります');
+    return;
+  }
+  categories.push({ name, icon });
+  nameEl.value = '';
+  saveItems();
+  renderCategoryUI();
+  renderItems();
+  showToast(`「${name}」を追加しました`);
+}
+
+function moveCategory(idx, delta) {
+  const target = idx + delta;
+  if (target < 0 || target >= categories.length) return;
+  const temp = categories[idx];
+  categories[idx] = categories[target];
+  categories[target] = temp;
+  saveItems();
+  renderCategoryUI();
+}
+
+function editCategoryItem(idx) {
+  const cat = categories[idx];
+  if (!cat) return;
+  const manageList = document.getElementById('category-manage-list');
+  const row = manageList?.children[idx];
+  if (!row) return;
+  row.innerHTML = `
+    <div style="display:flex;align-items:center;gap:6px;width:100%">
+      <input type="text" id="edit-cat-icon-${idx}" class="form-control" value="${esc(cat.icon)}" maxlength="4" style="width:46px;text-align:center;padding:6px">
+      <input type="text" id="edit-cat-name-${idx}" class="form-control" value="${esc(cat.name)}" style="flex:1;padding:6px 8px">
+      <button type="button" class="btn-primary" style="padding:6px 10px;font-size:12px" onclick="saveCategoryEdit(${idx})">保存</button>
+      <button type="button" class="btn-mini" onclick="renderCategoryUI()">取消</button>
+    </div>
+  `;
+}
+
+function saveCategoryEdit(idx) {
+  const oldCat = categories[idx];
+  if (!oldCat) return;
+  const newIcon = (document.getElementById(`edit-cat-icon-${idx}`)?.value || '📦').trim() || '📦';
+  const newName = (document.getElementById(`edit-cat-name-${idx}`)?.value || '').trim();
+  if (!newName) {
+    showToast('カテゴリー名を入力してください');
+    return;
+  }
+  if (newName !== oldCat.name && categories.some(c => c.name === newName)) {
+    showToast('同じ名前のカテゴリーがすでにあります');
+    return;
+  }
+  if (newName !== oldCat.name) {
+    items.forEach(it => {
+      if (it.category === oldCat.name) it.category = newName;
+    });
+    if (currentCategory === oldCat.name) currentCategory = newName;
+  }
+  categories[idx] = { name: newName, icon: newIcon };
+  saveItems();
+  renderCategoryUI();
+  renderItems();
+  showToast('カテゴリーを更新しました');
+}
+
+function deleteCategoryItem(idx) {
+  if (categories.length <= 1) {
+    showToast('カテゴリーは最低1つ必要です');
+    return;
+  }
+  const target = categories[idx];
+  const fallback = categories.find((_, i) => i !== idx)?.name || 'その他';
+  items.forEach(it => {
+    if (it.category === target.name) it.category = fallback;
+  });
+  if (currentCategory === target.name) currentCategory = 'all';
+  categories.splice(idx, 1);
+  saveItems();
+  renderCategoryUI();
+  renderItems();
+  showToast(`「${target.name}」を削除しました`);
+}
+
+/* ================= Firebase Googleログイン＆自動同期 ================= */
+function parseFirebaseConfigInput(rawText) {
+  const text = (rawText || '').trim();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    // JSオブジェクト形式（const firebaseConfig = { apiKey: "...", ... };）からキーと値を安全に抽出
+    const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+    const extracted = {};
+    keys.forEach(k => {
+      const reg = new RegExp(k + '\\s*:\\s*["\']([^"\']+)["\']');
+      const m = text.match(reg);
+      if (m && m[1]) extracted[k] = m[1].trim();
+    });
+    if (extracted.apiKey && extracted.projectId) {
+      return extracted;
+    }
+    return null;
+  }
+}
+
+function updateSyncBadge(mode, label) {
+  const pill = document.getElementById('sync-status-pill');
+  if (!pill) return;
+  pill.className = 'sync-pill' + (mode ? ' ' + mode : '');
+  pill.textContent = label;
+}
+
+function updateCloudUI() {
+  const statusEl = document.getElementById('cloud-user-status');
+  const emailEl = document.getElementById('cloud-user-email');
+  const loginBtn = document.getElementById('btn-google-login');
+  const logoutBtn = document.getElementById('btn-google-logout');
+  if (!statusEl) return;
+
+  if (currentUser) {
+    statusEl.textContent = '✅ クラウド同期中';
+    emailEl.textContent = currentUser.email || currentUser.displayName || 'ログイン済み';
+    loginBtn.classList.add('hidden');
+    logoutBtn.classList.remove('hidden');
+    updateSyncBadge('online', '☁️ 同期中');
+  } else if (fbApp) {
+    statusEl.textContent = '未ログイン（端末内のみ保存中）';
+    emailEl.textContent = '「Googleでログイン」を押すと同期が始まります';
+    loginBtn.classList.remove('hidden');
+    logoutBtn.classList.add('hidden');
+    updateSyncBadge('', '未ログイン');
+  } else {
+    statusEl.textContent = '未設定（端末内のみ保存中）';
+    emailEl.textContent = '下にfirebaseConfigを貼り付けて保存してください';
+    loginBtn.classList.remove('hidden');
+    logoutBtn.classList.add('hidden');
+    updateSyncBadge('', '端末保存');
+  }
+}
+
+function initFirebaseFromSavedConfig() {
+  const savedCfgStr = localStorage.getItem(FB_CONFIG_KEY);
+  const inputEl = document.getElementById('firebase-config-input');
+  if (savedCfgStr && inputEl && !inputEl.value) {
+    inputEl.value = savedCfgStr;
+  }
+  if (!savedCfgStr || typeof firebase === 'undefined') {
+    updateCloudUI();
+    return;
+  }
+  const cfg = parseFirebaseConfigInput(savedCfgStr);
+  if (!cfg) {
+    updateCloudUI();
+    return;
+  }
+  try {
+    if (!firebase.apps.length) {
+      fbApp = firebase.initializeApp(cfg);
+    } else {
+      fbApp = firebase.app();
+    }
+    fbAuth = firebase.auth();
+    fbDb = firebase.firestore();
+
+    fbAuth.onAuthStateChanged(user => {
+      currentUser = user || null;
+      updateCloudUI();
+      if (currentUser) {
+        startRealtimeSync(currentUser.uid);
+      } else if (unsubscribeDoc) {
+        unsubscribeDoc();
+        unsubscribeDoc = null;
+      }
+    });
+  } catch (e) {
+    updateCloudUI();
+  }
+}
+
+function saveFirebaseConfig() {
+  const raw = document.getElementById('firebase-config-input')?.value || '';
+  const parsed = parseFirebaseConfigInput(raw);
+  if (!parsed) {
+    showToast('firebaseConfigの形式を読み取れませんでした');
+    return;
+  }
+  const pretty = JSON.stringify(parsed, null, 2);
+  localStorage.setItem(FB_CONFIG_KEY, pretty);
+  document.getElementById('firebase-config-input').value = pretty;
+  if (!fbApp) {
+    initFirebaseFromSavedConfig();
+    showToast('Firebase設定を保存しました！続けてログインできます');
+  } else {
+    showToast('設定を保存しました（変更を反映するため再読み込みします）');
+    setTimeout(() => location.reload(), 900);
+  }
+}
+
+function clearFirebaseConfig() {
+  if (unsubscribeDoc) {
+    unsubscribeDoc();
+    unsubscribeDoc = null;
+  }
+  if (fbAuth && currentUser) {
+    fbAuth.signOut().catch(() => {});
+  }
+  localStorage.removeItem(FB_CONFIG_KEY);
+  currentUser = null;
+  const inputEl = document.getElementById('firebase-config-input');
+  if (inputEl) inputEl.value = '';
+  updateCloudUI();
+  showToast('Firebase設定を解除しました');
+}
+
+async function signInWithGoogle() {
+  if (!fbAuth) {
+    const raw = document.getElementById('firebase-config-input')?.value || '';
+    if (raw.trim()) {
+      saveFirebaseConfig();
+    }
+    if (!fbAuth) {
+      showToast('先にfirebaseConfigを貼り付けて保存してください');
+      return;
+    }
+  }
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    await fbAuth.signInWithPopup(provider);
+    showToast('Googleアカウントでログインしました！');
+  } catch (e) {
+    if (e && e.code === 'auth/popup-blocked') {
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithRedirect(provider);
+      } catch (err) {
+        showToast('ログインに失敗しました: ' + (err.message || ''));
+      }
+    } else {
+      showToast('ログインエラー（承認済みドメインも確認してください）');
+    }
+  }
+}
+
+async function signOutGoogle() {
+  if (!fbAuth) return;
+  try {
+    await fbAuth.signOut();
+    showToast('ログアウトしました');
+  } catch (e) {
+    showToast('ログアウトに失敗しました');
+  }
+}
+
+function getUserStateDocRef(uid) {
+  return fbDb.collection('users').doc(uid).collection('appData').doc('state');
+}
+
+function applyRemoteState(data) {
+  if (!data || typeof data !== 'object') return;
+  isApplyingRemote = true;
+  try {
+    if (Array.isArray(data.items)) items = data.items;
+    if (Array.isArray(data.manualItems)) manualItems = data.manualItems;
+    if (data.unitUsage && typeof data.unitUsage === 'object') unitUsage = data.unitUsage;
+    if (data.houseNames && typeof data.houseNames === 'object') {
+      houseNames = {
+        home1: (data.houseNames.home1 || '川沿(実家)').trim(),
+        home2: (data.houseNames.home2 || '星置(自宅)').trim()
+      };
+    }
+    if (Array.isArray(data.categories) && data.categories.length > 0) {
+      categories = data.categories;
+    }
+    saveItems(true);
+    if (typeof data.updatedAt === 'number') {
+      localUpdatedAt = data.updatedAt;
+      localStorage.setItem(UPDATED_AT_KEY, String(localUpdatedAt));
+    }
+    applyHouseNamesToUI();
+    renderCategoryUI();
+    refreshUnitSelects();
+    renderItems();
+  } finally {
+    isApplyingRemote = false;
+  }
+}
+
+function startRealtimeSync(uid) {
+  if (!fbDb) return;
+  if (unsubscribeDoc) unsubscribeDoc();
+  const docRef = getUserStateDocRef(uid);
+
+  unsubscribeDoc = docRef.onSnapshot(snap => {
+    if (!snap.exists) {
+      // クラウド側にまだデータがない場合は端末データを初回アップロード
+      if (items.length > 0 || manualItems.length > 0) {
+        pushToCloudNow();
+      }
+      return;
+    }
+    const remote = snap.data();
+    const remoteUpdated = Number(remote.updatedAt) || 0;
+    if (remoteUpdated > localUpdatedAt) {
+      applyRemoteState(remote);
+      updateSyncBadge('online', '☁️ 最新同期済');
+    } else if (localUpdatedAt > remoteUpdated && (items.length > 0 || manualItems.length > 0)) {
+      pushToCloudNow();
+    }
+  }, () => {
+    updateSyncBadge('syncing', '⚠️ オフライン');
+  });
+}
+
+function scheduleCloudPush() {
+  if (!fbDb || !currentUser) return;
+  updateSyncBadge('syncing', '☁️ 保存中...');
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(() => {
+    pushToCloudNow();
+  }, 450);
+}
+
+async function pushToCloudNow() {
+  if (!fbDb || !currentUser) return;
+  try {
+    await getUserStateDocRef(currentUser.uid).set({
+      items,
+      manualItems,
+      unitUsage,
+      houseNames,
+      categories,
+      updatedAt: localUpdatedAt || Date.now()
+    });
+    updateSyncBadge('online', '☁️ 同期中');
+  } catch (e) {
+    updateSyncBadge('syncing', '⚠️ 同期待機');
+  }
+}
+
+async function forceCloudPull() {
+  if (!fbDb || !currentUser) {
+    showToast('先にGoogleでログインしてください');
+    return;
+  }
+  try {
+    const snap = await getUserStateDocRef(currentUser.uid).get();
+    if (snap.exists) {
+      applyRemoteState(snap.data());
+      showToast('クラウドから最新データを読み込みました');
+    } else {
+      await pushToCloudNow();
+      showToast('現在のデータをクラウドに保存しました');
+    }
+  } catch (e) {
+    showToast('読み込みに失敗しました');
+  }
+}
+
+/* ================= 在庫・買い物リスト基本ロジック ================= */
+function getStockStatus(count, threshold) {
+  const c = Number(count) || 0;
+  const t = Number(threshold) || 0;
+  if (c <= 0) return 'out';
+  if (c <= t) return 'low';
+  return 'ok';
+}
+
+function getItemOverallStatus(item) {
+  const s1 = getStockStatus(item.home1, item.threshold);
+  const s2 = getStockStatus(item.home2, item.threshold);
+  if (currentLocation === 'home1') return s1;
+  if (currentLocation === 'home2') return s2;
+  if (s1 === 'out' || s2 === 'out') return 'out';
+  if (s1 === 'low' || s2 === 'low') return 'low';
+  return 'ok';
+}
+
+function applyHouseNamesToUI() {
+  const sub = document.getElementById('header-subtitle');
+  if (sub) sub.textContent = `${houseNames.home1}と${houseNames.home2}のストック管理`;
+  const b1 = document.getElementById('loc-btn-home1');
+  if (b1) b1.textContent = houseNames.home1;
+  const b2 = document.getElementById('loc-btn-home2');
+  if (b2) b2.textContent = houseNames.home2;
+  const o1 = document.getElementById('manual-opt-home1');
+  if (o1) o1.textContent = houseNames.home1;
+  const o2 = document.getElementById('manual-opt-home2');
+  if (o2) o2.textContent = houseNames.home2;
+  const ml1 = document.getElementById('modal-label-home1');
+  if (ml1) ml1.textContent = houseNames.home1;
+  const ml2 = document.getElementById('modal-label-home2');
+  if (ml2) ml2.textContent = houseNames.home2;
+  const s1 = document.getElementById('setting-home1-name');
+  if (s1) s1.value = houseNames.home1;
+  const s2 = document.getElementById('setting-home2-name');
+  if (s2) s2.value = houseNames.home2;
+}
+
+function saveHouseNames() {
+  const n1 = (document.getElementById('setting-home1-name')?.value || '').trim() || '川沿(実家)';
+  const n2 = (document.getElementById('setting-home2-name')?.value || '').trim() || '星置(自宅)';
+  houseNames = { home1: n1, home2: n2 };
+  saveItems();
+  applyHouseNamesToUI();
+  renderItems();
+  showToast('拠点名を保存しました');
+}
+
+function getSortedUnits() {
+  return [...DEFAULT_UNITS].sort((a, b) => (unitUsage[b] || 0) - (unitUsage[a] || 0));
+}
+
+function populateUnitSelect(selectId, selectedVal, allowEmpty) {
+  const el = document.getElementById(selectId);
+  if (!el) return;
+  const units = getSortedUnits();
+  const opts = [];
+  if (allowEmpty) {
+    opts.push(`<option value="" ${!selectedVal ? 'selected' : ''}>在庫単位と同じ</option>`);
+  }
+  if (selectedVal && !units.includes(selectedVal)) {
+    opts.push(`<option value="${esc(selectedVal)}" selected>${esc(selectedVal)}</option>`);
+  }
+  units.forEach(u => {
+    opts.push(`<option value="${esc(u)}" ${selectedVal === u ? 'selected' : ''}>${esc(u)}</option>`);
+  });
+  el.innerHTML = opts.join('');
+}
+
+function refreshUnitSelects() {
+  const mEl = document.getElementById('manual-unit');
+  if (mEl) populateUnitSelect('manual-unit', mEl.value || '個', false);
+}
+
+function recordUnitUsage(unit) {
+  if (!unit) return;
+  unitUsage[unit] = (unitUsage[unit] || 0) + 1;
+}
+
+function getSuggestedBuyQty(item, homeKey) {
+  if (item.buyOverride && typeof item.buyOverride[homeKey] === 'number' && item.buyOverride[homeKey] > 0) {
+    return item.buyOverride[homeKey];
+  }
+  const stock = Number(item[homeKey]) || 0;
+  const threshold = Number(item.threshold) || 0;
+  const pack = Math.max(1, Number(item.packSize) || 1);
+  if (stock > threshold) return 0;
+  const needed = (threshold + 1) - stock;
+  return Math.max(1, Math.ceil(needed / pack));
+}
+
+function adjustBuyQty(id, homeKey, delta) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  if (!item.buyOverride) item.buyOverride = { home1: null, home2: null };
+  const current = getSuggestedBuyQty(item, homeKey);
+  item.buyOverride[homeKey] = Math.max(1, current + delta);
+  saveItems();
+  renderItems();
+}
+
+function completeBuy(id, homeKey) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  const buyQty = getSuggestedBuyQty(item, homeKey);
+  if (buyQty <= 0) return;
+  const pack = Math.max(1, Number(item.packSize) || 1);
+  const addedStock = buyQty * pack;
+  item[homeKey] = Math.max(0, Number(item[homeKey] || 0) + addedStock);
+  if (item.buyOverride) item.buyOverride[homeKey] = null;
+  saveItems();
+  renderItems();
+  const houseLabel = homeKey === 'home1' ? houseNames.home1 : houseNames.home2;
+  showToast(`${houseLabel}の「${item.name}」を＋${addedStock}${item.unit}しました！`);
+}
+
+function setLocationFilter(loc) {
+  currentLocation = loc;
+  ['both', 'home1', 'home2'].forEach(key => {
+    const btn = document.getElementById('loc-btn-' + key);
+    if (btn) btn.classList.toggle('active', key === loc);
+  });
+  renderItems();
+}
+
+function setView(view) {
+  currentView = view;
+  const statsSection = document.getElementById('stats-section');
+  const btnAll = document.getElementById('view-btn-all');
+  const btnShop = document.getElementById('view-btn-shopping');
+  const actionBar = document.getElementById('shopping-action-bar');
+  const extraShop = document.getElementById('shopping-extra-section');
+  const shopHeading = document.getElementById('shopping-items-heading');
+  const ioPanel = document.getElementById('io-section');
+  const searchEl = document.getElementById('search-input');
+  const chipsEl = document.getElementById('category-filters');
+  const itemsEl = document.getElementById('items-container');
+
+  if (statsSection) statsSection.classList.toggle('hidden', view !== 'all');
+
+  btnAll.classList.toggle('active', view === 'all');
+  btnShop.classList.toggle('active', view === 'shopping');
+  btnShop.classList.toggle('shop-active', view === 'shopping');
+
+  actionBar.classList.toggle('hidden', view !== 'shopping');
+  extraShop.classList.toggle('hidden', view !== 'shopping');
+  shopHeading.classList.toggle('hidden', view !== 'shopping');
+  ioPanel.classList.toggle('hidden', view !== 'io');
+
+  const hideList = view === 'io';
+  searchEl.classList.toggle('hidden', hideList);
+  chipsEl.classList.toggle('hidden', hideList);
+  itemsEl.classList.toggle('hidden', hideList);
+
+  if (view === 'shopping') refreshUnitSelects();
+  if (view === 'io') {
+    applyHouseNamesToUI();
+    renderCategoryUI();
+    updateCloudUI();
+  }
+  renderItems();
+}
+
+function openSettingsMenu() {
+  document.getElementById('settings-menu-modal').classList.remove('hidden');
+}
+
+function closeSettingsMenu() {
+  document.getElementById('settings-menu-modal').classList.add('hidden');
+}
+
+function openSettingsPanel(panel) {
+  closeSettingsMenu();
+  setView('io');
+  const panels = {
+    houses: document.getElementById('settings-houses-panel'),
+    categories: document.getElementById('settings-categories-panel'),
+    sync: document.getElementById('settings-sync-panel'),
+    backup: document.getElementById('settings-backup-panel')
+  };
+  const titles = {
+    houses: '🏠 2拠点の編集',
+    categories: '🏷️ カテゴリーの編集',
+    sync: '☁️ Googleログイン＆クラウド同期',
+    backup: '🔄 共有・バックアップ'
+  };
+  Object.keys(panels).forEach(k => {
+    if (panels[k]) panels[k].classList.toggle('hidden', k !== panel);
+  });
+  const titleEl = document.getElementById('settings-sub-title');
+  if (titleEl) titleEl.textContent = titles[panel] || '⚙️ 設定';
+}
+
+function filterByStatus(status) {
+  if (currentStatusFilter === status && status !== 'all') {
+    currentStatusFilter = 'all';
+  } else {
+    currentStatusFilter = status;
+  }
+
+  const clearBtn = document.getElementById('clear-status-btn');
+  const label = document.getElementById('status-filter-label');
+  if (currentStatusFilter === 'all') {
+    clearBtn.classList.add('hidden');
+  } else {
+    clearBtn.classList.remove('hidden');
+    const names = { out: '在庫切れのみ', low: '残りわずかのみ', ok: '十分ありのみ' };
+    label.textContent = names[currentStatusFilter];
+  }
+  renderItems();
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  renderCategoryUI();
+  renderItems();
+}
+
+function updateStats() {
+  let outCount = 0;
+  let lowCount = 0;
+  let okCount = 0;
+
+  items.forEach(item => {
+    const st = getItemOverallStatus(item);
+    if (st === 'out') outCount++;
+    else if (st === 'low') lowCount++;
+    else okCount++;
+  });
+
+  document.getElementById('count-out').innerHTML = outCount + '<small>件</small>';
+  document.getElementById('count-low').innerHTML = lowCount + '<small>件</small>';
+  document.getElementById('count-ok').innerHTML = okCount + '<small>件</small>';
+
+  const needCount = outCount + lowCount;
+  const badge = document.getElementById('shopping-badge');
+  const manualPending = manualItems.filter(m => !m.done).length;
+  const totalShop = needCount + manualPending;
+  if (totalShop > 0) {
+    badge.textContent = totalShop;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function changeStock(id, homeKey, delta) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item[homeKey] = Math.max(0, Number(item[homeKey] || 0) + delta);
+  if (item.buyOverride) item.buyOverride[homeKey] = null;
+  saveItems();
+  renderItems();
+}
+
+function renderManualItems() {
+  const manualBox = document.getElementById('manual-list');
+  if (!manualBox) return;
+
+  const visibleManual = manualItems.filter(m => currentLocation === 'both' || m.loc === currentLocation || m.loc === 'both');
+  if (visibleManual.length === 0) {
+    manualBox.innerHTML = '';
+    return;
+  }
+
+  manualBox.innerHTML = visibleManual.map(m => {
+    const locText = m.loc === 'both' ? '共通' : m.loc === 'home1' ? houseNames.home1 : houseNames.home2;
+    return `
+      <div class="manual-item ${m.done ? 'done' : ''}">
+        <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer">
+          <input type="checkbox" ${m.done ? 'checked' : ''} onchange="toggleManualItem('${m.id}')">
+          <span class="manual-name"><strong>${esc(m.name)}</strong> × ${Number(m.qty) || 1}${esc(m.unit || '個')}</span>
+          <span style="font-size:10px;color:var(--muted)">(${esc(locText)})</span>
+        </label>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="btn-mini" onclick="changeManualQty('${m.id}',-1)">−</button>
+          <button type="button" class="btn-mini" onclick="changeManualQty('${m.id}',1)">＋</button>
+          <button type="button" class="btn-mini danger" onclick="deleteManualItem('${m.id}')">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function addManualItem() {
+  const nameEl = document.getElementById('manual-name');
+  const qtyEl = document.getElementById('manual-qty');
+  const unitEl = document.getElementById('manual-unit');
+  const locEl = document.getElementById('manual-loc');
+  const name = nameEl.value.trim();
+  if (!name) {
+    showToast('買うものを入力してください');
+    return;
+  }
+  const unit = (unitEl.value || '個').trim();
+  manualItems.unshift({
+    id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    name,
+    qty: Math.max(1, Number(qtyEl.value) || 1),
+    unit,
+    loc: locEl.value || 'both',
+    done: false
+  });
+  recordUnitUsage(unit);
+  nameEl.value = '';
+  qtyEl.value = 1;
+  saveItems();
+  refreshUnitSelects();
+  renderItems();
+  showToast('買い物リストに追加しました');
+}
+
+function toggleManualItem(id) {
+  const m = manualItems.find(x => x.id === id);
+  if (!m) return;
+  m.done = !m.done;
+  saveItems();
+  renderItems();
+
+  if (m.done) {
+    const matched = items.find(it => it.name.trim() === m.name.trim());
+    if (matched) {
+      openManualSyncModal(m, matched);
+    }
+  }
+}
+
+let pendingManualSync = null;
+
+function openManualSyncModal(manualItem, stockItem) {
+  pendingManualSync = { manualItem, stockItem };
+  const qty = Math.max(1, Number(manualItem.qty) || 1);
+  const pack = Math.max(1, Number(stockItem.packSize) || 1);
+  const addCount = qty * pack;
+
+  document.getElementById('manual-sync-message').textContent =
+    `「${stockItem.name}」が在庫一覧にあります。どちらの家の在庫を＋${addCount}${stockItem.unit}しますか？`;
+
+  const btns = document.getElementById('manual-sync-buttons');
+  btns.innerHTML = `
+    <button type="button" class="btn-primary btn-full" onclick="applyManualSync('home1')">${esc(houseNames.home1)} に ＋${addCount}${esc(stockItem.unit)}</button>
+    <button type="button" class="btn-primary btn-full" style="background:var(--teal)" onclick="applyManualSync('home2')">${esc(houseNames.home2)} に ＋${addCount}${esc(stockItem.unit)}</button>
+    <button type="button" class="btn-full" style="background:#f1f5f9;color:#475569" onclick="closeManualSyncModal()">在庫は増やさない</button>
+  `;
+  document.getElementById('manual-sync-modal').classList.remove('hidden');
+}
+
+function closeManualSyncModal() {
+  pendingManualSync = null;
+  document.getElementById('manual-sync-modal').classList.add('hidden');
+}
+
+function applyManualSync(homeKey) {
+  if (!pendingManualSync) return;
+  const { manualItem, stockItem } = pendingManualSync;
+  const qty = Math.max(1, Number(manualItem.qty) || 1);
+  const pack = Math.max(1, Number(stockItem.packSize) || 1);
+  const addCount = qty * pack;
+
+  stockItem[homeKey] = Math.max(0, Number(stockItem[homeKey] || 0) + addCount);
+  if (stockItem.buyOverride) stockItem.buyOverride[homeKey] = null;
+  saveItems();
+  closeManualSyncModal();
+  renderItems();
+  const houseLabel = homeKey === 'home1' ? houseNames.home1 : houseNames.home2;
+  showToast(`${houseLabel}の在庫を＋${addCount}${stockItem.unit}しました！`);
+}
+
+function changeManualQty(id, delta) {
+  const m = manualItems.find(x => x.id === id);
+  if (!m) return;
+  m.qty = Math.max(1, (Number(m.qty) || 1) + delta);
+  saveItems();
+  renderItems();
+}
+
+function deleteManualItem(id) {
+  manualItems = manualItems.filter(x => x.id !== id);
+  saveItems();
+  renderItems();
+}
+
+function exportBackupData() {
+  document.getElementById('io-textarea').value = JSON.stringify({ items, manualItems, unitUsage, houseNames, categories }, null, 2);
+  showToast('バックアップデータを書き出しました');
+}
+
+function importBackupData() {
+  const raw = document.getElementById('io-textarea').value.trim();
+  if (!raw) {
+    showToast('復元するデータを貼り付けてください');
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.items)) items = parsed.items;
+    if (Array.isArray(parsed.manualItems)) manualItems = parsed.manualItems;
+    if (parsed.unitUsage && typeof parsed.unitUsage === 'object') unitUsage = parsed.unitUsage;
+    if (parsed.houseNames && typeof parsed.houseNames === 'object') {
+      houseNames = {
+        home1: (parsed.houseNames.home1 || '川沿(実家)').trim(),
+        home2: (parsed.houseNames.home2 || '星置(自宅)').trim()
+      };
+    }
+    if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+      categories = parsed.categories;
+    }
+    saveItems();
+    applyHouseNamesToUI();
+    renderCategoryUI();
+    refreshUnitSelects();
+    renderItems();
+    showToast('データを復元しました');
+  } catch (e) {
+    showToast('データの形式が正しくありません');
+  }
+}
+
+function resetBackupData() {
+  items = [];
+  manualItems = [];
+  unitUsage = {};
+  houseNames = { home1: '川沿(実家)', home2: '星置(自宅)' };
+  categories = [...DEFAULT_CATEGORIES];
+  saveItems();
+  applyHouseNamesToUI();
+  renderCategoryUI();
+  refreshUnitSelects();
+  renderItems();
+  showToast('初期状態に戻しました');
+}
+
+function openHelpModal() {
+  document.getElementById('help-modal').classList.remove('hidden');
+}
+
+function closeHelpModal() {
+  document.getElementById('help-modal').classList.add('hidden');
+}
+
+function renderItems() {
+  updateStats();
+  if (currentView === 'shopping') renderManualItems();
+
+  const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+  const container = document.getElementById('items-container');
+  container.classList.toggle('single-loc-grid', currentLocation !== 'both');
+
+  const filtered = items.filter(item => {
+    const st = getItemOverallStatus(item);
+    if (currentView === 'shopping' && st === 'ok') return false;
+    if (currentStatusFilter !== 'all' && st !== currentStatusFilter) return false;
+    if (currentCategory !== 'all' && item.category !== currentCategory) return false;
+    if (keyword) {
+      const target = (item.name + ' ' + (item.memo || '')).toLowerCase();
+      if (!target.includes(keyword)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-box">
+        <div class="empty-icon">📦</div>
+        <p class="empty-title">${currentView === 'shopping' ? '今すぐ買い足すものはありません' : '該当する在庫がありません'}</p>
+        <p class="empty-sub">右上の「＋ 追加」ボタンから商品を登録できます</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => {
+    const st = getItemOverallStatus(item);
+    const s1 = getStockStatus(item.home1, item.threshold);
+    const s2 = getStockStatus(item.home2, item.threshold);
+    const icon = getCategoryIcon(item.category);
+    const statusText = st === 'out' ? '在庫切れ' : st === 'low' ? '残りわずか' : '十分あり';
+    const buyUnit = item.buyUnit || item.unit || '個';
+
+    const q1 = getSuggestedBuyQty(item, 'home1');
+    const q2 = getSuggestedBuyQty(item, 'home2');
+    const totalBuy = (currentLocation !== 'home2' && s1 !== 'ok' ? q1 : 0) + (currentLocation !== 'home1' && s2 !== 'ok' ? q2 : 0);
+    const buyBadgeHtml = (currentView === 'shopping' && totalBuy > 0)
+      ? `<span class="buy-total-badge">計 ${totalBuy}${esc(buyUnit)} 買う</span>`
+      : '';
+
+    let stockHtml = '';
+    if (currentView === 'shopping') {
+      if (currentLocation === 'both') {
+        const box1Html = s1 === 'ok'
+          ? `<div class="no-buy-label">補充不要</div>`
+          : `<div>
+               <div class="counter-row">
+                 <button type="button" class="btn-step minus" onclick="adjustBuyQty('${item.id}','home1',-1)">−</button>
+                 <div class="stock-val">${q1}<small>${esc(buyUnit)}買う</small></div>
+                 <button type="button" class="btn-step plus-h1" onclick="adjustBuyQty('${item.id}','home1',1)">＋</button>
+               </div>
+               <button type="button" class="btn-bought" onclick="completeBuy('${item.id}','home1')">✔ 買った</button>
+             </div>`;
+        const box2Html = s2 === 'ok'
+          ? `<div class="no-buy-label">補充不要</div>`
+          : `<div>
+               <div class="counter-row">
+                 <button type="button" class="btn-step minus" onclick="adjustBuyQty('${item.id}','home2',-1)">−</button>
+                 <div class="stock-val">${q2}<small>${esc(buyUnit)}買う</small></div>
+                 <button type="button" class="btn-step plus-h2" onclick="adjustBuyQty('${item.id}','home2',1)">＋</button>
+               </div>
+               <button type="button" class="btn-bought" onclick="completeBuy('${item.id}','home2')">✔ 買った</button>
+             </div>`;
+        stockHtml = `
+          <div class="stock-grid">
+            <div class="home-box ${s1}">
+              <div class="home-box-head">
+                <span class="home-label h1">${esc(houseNames.home1)}</span>
+                <span class="remain-text">残${item.home1}${esc(item.unit)}</span>
+              </div>
+              ${box1Html}
+            </div>
+            <div class="home-box ${s2}">
+              <div class="home-box-head">
+                <span class="home-label h2">${esc(houseNames.home2)}</span>
+                <span class="remain-text">残${item.home2}${esc(item.unit)}</span>
+              </div>
+              ${box2Html}
+            </div>
+          </div>
+        `;
+      } else {
+        const key = currentLocation;
+        const label = key === 'home1' ? houseNames.home1 : houseNames.home2;
+        const plusClass = key === 'home1' ? 'plus-h1' : 'plus-h2';
+        const q = key === 'home1' ? q1 : q2;
+        const remain = item[key];
+        const statusKey = key === 'home1' ? s1 : s2;
+        stockHtml = `
+          <div class="home-box ${statusKey}">
+            <div class="home-box-head">
+              <span class="home-label ${key === 'home1' ? 'h1' : 'h2'}">${esc(label)}</span>
+              <span class="remain-text">残${remain}${esc(item.unit)}</span>
+            </div>
+            <div class="counter-row">
+              <button type="button" class="btn-step minus" onclick="adjustBuyQty('${item.id}','${key}',-1)">−</button>
+              <div class="stock-val">${q}<small>${esc(buyUnit)}買う</small></div>
+              <button type="button" class="btn-step ${plusClass}" onclick="adjustBuyQty('${item.id}','${key}',1)">＋</button>
+            </div>
+            <button type="button" class="btn-bought" onclick="completeBuy('${item.id}','${key}')">✔ 買った</button>
+          </div>
+        `;
+      }
+    } else if (currentLocation === 'both') {
+      stockHtml = `
+        <div class="stock-grid">
+          <div class="home-box ${s1}">
+            <div class="home-box-head">
+              <span class="home-label h1">${esc(houseNames.home1)}</span>
+            </div>
+            <div class="counter-row">
+              <button type="button" class="btn-step minus" onclick="changeStock('${item.id}','home1',-1)">−</button>
+              <div class="stock-val inline-val">${item.home1}<small>${esc(item.unit)}</small></div>
+              <button type="button" class="btn-step plus-h1" onclick="changeStock('${item.id}','home1',1)">＋</button>
+            </div>
+          </div>
+          <div class="home-box ${s2}">
+            <div class="home-box-head">
+              <span class="home-label h2">${esc(houseNames.home2)}</span>
+            </div>
+            <div class="counter-row">
+              <button type="button" class="btn-step minus" onclick="changeStock('${item.id}','home2',-1)">−</button>
+              <div class="stock-val inline-val">${item.home2}<small>${esc(item.unit)}</small></div>
+              <button type="button" class="btn-step plus-h2" onclick="changeStock('${item.id}','home2',1)">＋</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const key = currentLocation;
+      const label = key === 'home1' ? houseNames.home1 : houseNames.home2;
+      const plusClass = key === 'home1' ? 'plus-h1' : 'plus-h2';
+      const statusKey = key === 'home1' ? s1 : s2;
+      stockHtml = `
+        <div class="home-box ${statusKey}">
+          <div class="home-box-head">
+            <span class="home-label ${key === 'home1' ? 'h1' : 'h2'}">${esc(label)}</span>
+          </div>
+          <div class="counter-row">
+            <button type="button" class="btn-step minus" onclick="changeStock('${item.id}','${key}',-1)">−</button>
+            <div class="stock-val inline-val">${item[key]}<small>${esc(item.unit)}</small></div>
+            <button type="button" class="btn-step ${plusClass}" onclick="changeStock('${item.id}','${key}',1)">＋</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <article class="item-card ${st}">
+        <div class="item-top">
+          <div class="item-info">
+            <div class="item-emoji">${esc(icon)}</div>
+            <div>
+              <div class="item-title-row">
+                <h3 class="item-name">${esc(item.name)}</h3>
+                <span class="status-badge ${st}">${statusText}</span>
+                ${buyBadgeHtml}
+              </div>
+              <div class="item-meta">${esc(item.category)}${item.memo ? ' ・ ' + esc(item.memo) : ''}</div>
+            </div>
+          </div>
+          <button type="button" class="btn-edit" onclick="openEditModal('${item.id}')" aria-label="編集">✎</button>
+        </div>
+        ${stockHtml}
+      </article>
+    `;
+  }).join('');
+}
+
+function openAddModal() {
+  document.getElementById('modal-title').textContent = '新しい商品を登録';
+  document.getElementById('edit-id').value = '';
+  document.getElementById('item-form').reset();
+  populateCategorySelect(categories[0]?.name || '食品・飲料');
+  populateUnitSelect('item-unit', '個', false);
+  populateUnitSelect('item-buy-unit', '', true);
+  document.getElementById('item-pack-size').value = 1;
+  document.getElementById('item-stock-home1').value = 1;
+  document.getElementById('item-stock-home2').value = 1;
+  document.getElementById('item-threshold').value = 1;
+  document.getElementById('delete-item-btn').classList.add('hidden');
+  document.getElementById('item-modal').classList.remove('hidden');
+}
+
+function openEditModal(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+
+  document.getElementById('modal-title').textContent = '商品を編集';
+  document.getElementById('edit-id').value = item.id;
+  document.getElementById('item-name').value = item.name;
+  populateCategorySelect(item.category);
+  populateUnitSelect('item-unit', item.unit || '個', false);
+  populateUnitSelect('item-buy-unit', item.buyUnit || '', true);
+  document.getElementById('item-pack-size').value = item.packSize || 1;
+  document.getElementById('item-stock-home1').value = item.home1;
+  document.getElementById('item-stock-home2').value = item.home2;
+  document.getElementById('item-threshold').value = item.threshold;
+  document.getElementById('item-memo').value = item.memo || '';
+  document.getElementById('delete-item-btn').classList.remove('hidden');
+  document.getElementById('item-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('item-modal').classList.add('hidden');
+}
+
+function handleFormSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('edit-id').value;
+  const name = document.getElementById('item-name').value.trim();
+  if (!name) return;
+
+  const unit = (document.getElementById('item-unit').value || '個').trim();
+  const buyUnit = (document.getElementById('item-buy-unit').value || '').trim();
+  recordUnitUsage(unit);
+  if (buyUnit) recordUnitUsage(buyUnit);
+
+  const data = {
+    name: name,
+    category: document.getElementById('item-category').value,
+    unit,
+    buyUnit,
+    packSize: Math.max(1, Number(document.getElementById('item-pack-size').value) || 1),
+    home1: Math.max(0, Number(document.getElementById('item-stock-home1').value) || 0),
+    home2: Math.max(0, Number(document.getElementById('item-stock-home2').value) || 0),
+    threshold: Math.max(0, Number(document.getElementById('item-threshold').value) || 0),
+    memo: document.getElementById('item-memo').value.trim()
+  };
+
+  if (id) {
+    const idx = items.findIndex(i => i.id === id);
+    if (idx !== -1) items[idx] = { ...items[idx], ...data };
+    showToast('変更を保存しました');
+  } else {
+    items.unshift({
+      id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      buyOverride: { home1: null, home2: null },
+      ...data
+    });
+    showToast('新しい商品を追加しました');
+  }
+
+  saveItems();
+  refreshUnitSelects();
+  closeModal();
+  renderItems();
+}
+
+function deleteCurrentItem() {
+  const id = document.getElementById('edit-id').value;
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('confirm-message').textContent = `「${item.name}」をリストから削除します。`;
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+function closeConfirmModal() {
+  document.getElementById('confirm-modal').classList.add('hidden');
+}
+
+function executeDelete() {
+  const id = document.getElementById('edit-id').value;
+  items = items.filter(i => i.id !== id);
+  saveItems();
+  closeConfirmModal();
+  closeModal();
+  renderItems();
+  showToast('削除しました');
+}
+
+function copyShoppingList() {
+  const needItems = items.filter(item => getItemOverallStatus(item) !== 'ok');
+  const activeManual = manualItems.filter(m => !m.done && (currentLocation === 'both' || m.loc === currentLocation || m.loc === 'both'));
+  if (needItems.length === 0 && activeManual.length === 0) {
+    showToast('買い物リストは空です');
+    return;
+  }
+
+  const lines = ['【おうち買い物リスト】'];
+  activeManual.forEach(m => {
+    const locLabel = m.loc === 'both' ? '共通' : m.loc === 'home1' ? houseNames.home1 : houseNames.home2;
+    lines.push(`□ ${m.name} × ${Number(m.qty) || 1}${m.unit || '個'}（${locLabel}）`);
+  });
+  needItems.forEach(item => {
+    const s1 = getStockStatus(item.home1, item.threshold);
+    const s2 = getStockStatus(item.home2, item.threshold);
+    const buyUnit = item.buyUnit || item.unit || '個';
+    const places = [];
+    if (currentLocation !== 'home2' && s1 !== 'ok') {
+      const q1 = getSuggestedBuyQty(item, 'home1');
+      places.push(`${houseNames.home1}:残${item.home1}${item.unit}（${q1}${buyUnit}買う）`);
+    }
+    if (currentLocation !== 'home1' && s2 !== 'ok') {
+      const q2 = getSuggestedBuyQty(item, 'home2');
+      places.push(`${houseNames.home2}:残${item.home2}${item.unit}（${q2}${buyUnit}買う）`);
+    }
+    lines.push(`□ ${item.name}（${places.join(' / ')}）`);
+  });
+
+  const text = lines.join('\n');
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast('買い物リストをコピーしました！');
+  } catch (e) {
+    showToast('コピーに失敗しました');
+  }
+  document.body.removeChild(ta);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadItems();
+  applyHouseNamesToUI();
+  renderCategoryUI();
+  refreshUnitSelects();
+  renderItems();
+  initFirebaseFromSavedConfig();
+});
+</script>
+</body>
+</html>
