@@ -65,7 +65,7 @@ main{max-width:680px;margin:auto;padding:16px}
 .stat-num small{font-size:11px;font-weight:600;color:var(--muted);margin-left:2px}
 
 /* ビュー切り替え */
-.view-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.view-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .view-tabs{display:inline-flex;background:#e2e8f0;padding:4px;border-radius:14px;gap:4px}
 .view-tabs button{background:transparent;color:#475569;padding:8px 14px;font-size:12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px}
 .view-tabs button.active{background:var(--white);color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.08)}
@@ -73,6 +73,13 @@ main{max-width:680px;margin:auto;padding:16px}
 .badge-pill{background:var(--red);color:#fff;font-size:10px;padding:2px 6px;border-radius:99px;font-weight:800}
 .shop-active .badge-pill{background:#fff;color:var(--red)}
 .btn-clear-filter{background:#e2e8f0;color:#334155;font-size:11px;padding:7px 10px;border-radius:99px}
+
+/* 並び替えバー */
+.sort-controls{display:flex;align-items:center;gap:6px;margin-left:auto}
+.sort-select{border:1px solid var(--line);background:var(--white);color:#334155;border-radius:10px;padding:7px 10px;font:inherit;font-size:11px;font-weight:800;outline:none}
+.btn-reorder-toggle{background:var(--white);border:1px solid var(--line);color:#334155;padding:7px 10px;font-size:11px;border-radius:10px;white-space:nowrap}
+.btn-reorder-toggle.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.reorder-hint{background:var(--primary-soft);border:1px solid #c7d2fe;color:var(--primary);border-radius:12px;padding:8px 12px;font-size:11px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 
 /* 買い物バナー＆自由追加 */
 .shop-banner{background:var(--red-soft);border:1px solid #fecdd3;border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -116,6 +123,7 @@ main{max-width:680px;margin:auto;padding:16px}
 .items-list.single-loc-grid .item-emoji{width:30px;height:30px;font-size:15px;border-radius:9px}
 .items-list.single-loc-grid .item-name{font-size:13px}
 .items-list.single-loc-grid .btn-edit{width:26px;height:26px;font-size:12px;border-radius:8px}
+.items-list.single-loc-grid .btn-move-item{width:26px;height:26px;font-size:12px;border-radius:8px}
 .items-list.single-loc-grid .home-box{padding:8px;border-radius:12px}
 .items-list.single-loc-grid .btn-step{width:28px;height:28px;font-size:15px}
 .items-list.single-loc-grid .stock-val{font-size:14px}
@@ -134,7 +142,10 @@ main{max-width:680px;margin:auto;padding:16px}
 .status-badge.ok{background:var(--green-soft);color:var(--green)}
 .buy-total-badge{background:#0f172a;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px}
 .item-meta{font-size:11px;color:var(--muted);margin-top:3px}
+.item-card-actions{display:flex;align-items:center;gap:4px;flex:none}
 .btn-edit{width:32px;height:32px;border-radius:10px;background:#f8fafc;color:#475569;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.btn-move-item{width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary);border:1px solid #c7d2fe;display:grid;place-items:center;flex:none;font-size:13px}
+.btn-move-item:disabled{opacity:.35;cursor:default}
 
 /* 2拠点ボックス */
 .stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -238,7 +249,7 @@ main{max-width:680px;margin:auto;padding:16px}
     </button>
   </section>
 
-  <!-- ビュー切り替え -->
+  <!-- ビュー切り替え＆並び替え -->
   <section class="view-bar">
     <div class="view-tabs">
       <button type="button" id="view-btn-all" class="active" onclick="setView('all')">在庫一覧</button>
@@ -247,10 +258,27 @@ main{max-width:680px;margin:auto;padding:16px}
         <span id="shopping-badge" class="badge-pill hidden">0</span>
       </button>
     </div>
+
+    <div id="sort-controls" class="sort-controls">
+      <select id="sort-mode-select" class="sort-select" onchange="setSortMode(this.value)" aria-label="並び替え順">
+        <option value="manual">↕ 手動順</option>
+        <option value="status">⚠️ 不足順</option>
+        <option value="name">🔤 名前順</option>
+        <option value="category">🏷️ カテゴリ順</option>
+      </select>
+      <button type="button" id="btn-reorder-mode" class="btn-reorder-toggle" onclick="toggleReorderMode()">↕ 並び替え</button>
+    </div>
+
     <button type="button" id="clear-status-btn" class="btn-clear-filter hidden" onclick="filterByStatus('all')">
       <span id="status-filter-label">絞り込み中</span> ✕
     </button>
   </section>
+
+  <!-- 手動並び替えモード中の案内バナー -->
+  <div id="reorder-hint-banner" class="reorder-hint hidden">
+    <span>↕ 「↑」「↓」ボタンで商品の順番を入れ替えられます</span>
+    <button type="button" class="btn-mini" style="background:var(--primary);color:#fff;padding:5px 10px;font-size:11px" onclick="toggleReorderMode()">完了</button>
+  </div>
 
   <!-- 買い物リスト用コピーバー -->
   <section id="shopping-action-bar" class="shop-banner hidden">
@@ -513,40 +541,7 @@ main{max-width:680px;margin:auto;padding:16px}
         </div>
         <span style="color:var(--muted);font-size:16px">›</span>
       </button>
-      <button type="button" class="settings-menu-btn" onclick="closeSettingsMenu();openHelpModal()">
-        <div class="settings-menu-btn-left">
-          <div class="settings-menu-icon">❓</div>
-          <div>
-            <div class="settings-menu-title">使い方ガイド</div>
-            <div class="settings-menu-desc">在庫管理や買い物リストの使い方</div>
-          </div>
-        </div>
-        <span style="color:var(--muted);font-size:16px">›</span>
-      </button>
     </div>
-  </div>
-</div>
-
-<!-- 使い方ガイドモーダル -->
-<div id="help-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeHelpModal()">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h2>❓ 使い方ガイド</h2>
-      <button type="button" class="btn-icon" onclick="closeHelpModal()">✕</button>
-    </div>
-    <div class="sub-panel">
-      <div style="font-size:13px;font-weight:800;margin-bottom:4px">🏠 2軒の在庫管理</div>
-      <div style="font-size:12px;color:var(--muted)">「2軒比較」「川沿(実家)」「星置(自宅)」を切り替えて、「－」「＋」ボタンで在庫数を増減できます。よく使う単位は自動で上に並びます。</div>
-    </div>
-    <div class="sub-panel">
-      <div style="font-size:13px;font-weight:800;margin-bottom:4px">🛒 買い物リスト</div>
-      <div style="font-size:12px;color:var(--muted)">基準以下になった商品は買い物リストに表示され、買う個数も「－」「＋」で調整できます。「✔ 買った」を押すと買った分がそのまま在庫に反映されます。</div>
-    </div>
-    <div class="sub-panel">
-      <div style="font-size:13px;font-weight:800;margin-bottom:4px">☁️ Android・iPad同期＆カテゴリー編集</div>
-      <div style="font-size:12px;color:var(--muted)">右上の「⚙️」から、「Googleログイン＆クラウド同期」「2拠点の編集」「カテゴリーの編集」「共有・バックアップ」をいつでも管理できます。</div>
-    </div>
-    <button type="button" class="btn-primary btn-full" onclick="closeHelpModal()">閉じる</button>
   </div>
 </div>
 
@@ -566,6 +561,7 @@ const HOUSES_KEY = 'daily_stock_manager_houses_v1';
 const CATEGORIES_KEY = 'daily_stock_manager_categories_v1';
 const FB_CONFIG_KEY = 'daily_stock_manager_fb_config_v1';
 const UPDATED_AT_KEY = 'daily_stock_manager_updated_at_v1';
+const SORT_MODE_KEY = 'daily_stock_manager_sort_mode_v1';
 
 const DEFAULT_UNITS = ['個', '本', 'パック', '袋', '箱', 'ロール', '枚', '缶'];
 const DEFAULT_CATEGORIES = [
@@ -588,6 +584,8 @@ let currentLocation = 'both';
 let currentView = 'all';
 let currentStatusFilter = 'all';
 let currentCategory = 'all';
+let currentSortMode = 'manual'; // 'manual' | 'status' | 'name' | 'category'
+let isReorderMode = false;
 
 // Firebase 同期状態
 let fbApp = null;
@@ -655,6 +653,10 @@ function loadItems() {
   } catch (e) {
     categories = [...DEFAULT_CATEGORIES];
   }
+  const savedSort = localStorage.getItem(SORT_MODE_KEY);
+  if (savedSort && ['manual', 'status', 'name', 'category'].includes(savedSort)) {
+    currentSortMode = savedSort;
+  }
   localUpdatedAt = Number(localStorage.getItem(UPDATED_AT_KEY)) || 0;
 }
 
@@ -673,6 +675,96 @@ function saveItems(skipCloudSync = false) {
   if (!skipCloudSync && !isApplyingRemote) {
     scheduleCloudPush();
   }
+}
+
+/* ================= 並び替え（手動↑↓ ＋ 自動ソート） ================= */
+function updateSortUI() {
+  const sel = document.getElementById('sort-mode-select');
+  if (sel) sel.value = currentSortMode;
+  const reorderBtn = document.getElementById('btn-reorder-mode');
+  if (reorderBtn) {
+    reorderBtn.classList.toggle('active', isReorderMode);
+    reorderBtn.classList.toggle('hidden', currentView !== 'all');
+  }
+  const hint = document.getElementById('reorder-hint-banner');
+  if (hint) {
+    hint.classList.toggle('hidden', !(isReorderMode && currentView === 'all'));
+  }
+  const sortWrap = document.getElementById('sort-controls');
+  if (sortWrap) {
+    sortWrap.classList.toggle('hidden', currentView === 'io');
+  }
+}
+
+function setSortMode(mode) {
+  currentSortMode = mode;
+  try {
+    localStorage.setItem(SORT_MODE_KEY, mode);
+  } catch (e) {}
+  if (mode !== 'manual' && isReorderMode) {
+    isReorderMode = false;
+  }
+  updateSortUI();
+  renderItems();
+}
+
+function toggleReorderMode() {
+  isReorderMode = !isReorderMode;
+  if (isReorderMode && currentSortMode !== 'manual') {
+    currentSortMode = 'manual';
+    try {
+      localStorage.setItem(SORT_MODE_KEY, 'manual');
+    } catch (e) {}
+  }
+  updateSortUI();
+  renderItems();
+}
+
+function moveItemOrder(id, delta, visibleIds) {
+  const posInVisible = visibleIds.indexOf(id);
+  const targetPos = posInVisible + delta;
+  if (posInVisible === -1 || targetPos < 0 || targetPos >= visibleIds.length) return;
+
+  const neighborId = visibleIds[targetPos];
+  const idxA = items.findIndex(i => i.id === id);
+  const idxB = items.findIndex(i => i.id === neighborId);
+  if (idxA === -1 || idxB === -1) return;
+
+  const temp = items[idxA];
+  items[idxA] = items[idxB];
+  items[idxB] = temp;
+
+  saveItems();
+  renderItems();
+}
+
+function getSortedItems(list) {
+  if (currentSortMode === 'manual') {
+    return list;
+  }
+  const statusRank = { out: 0, low: 1, ok: 2 };
+  const catRank = name => {
+    const idx = categories.findIndex(c => c.name === name);
+    return idx === -1 ? 999 : idx;
+  };
+  return [...list].sort((a, b) => {
+    if (currentSortMode === 'status') {
+      const ra = statusRank[getItemOverallStatus(a)] ?? 9;
+      const rb = statusRank[getItemOverallStatus(b)] ?? 9;
+      if (ra !== rb) return ra - rb;
+      return a.name.localeCompare(b.name, 'ja');
+    }
+    if (currentSortMode === 'name') {
+      return a.name.localeCompare(b.name, 'ja');
+    }
+    if (currentSortMode === 'category') {
+      const ca = catRank(a.category);
+      const cb = catRank(b.category);
+      if (ca !== cb) return ca - cb;
+      return a.name.localeCompare(b.name, 'ja');
+    }
+    return 0;
+  });
 }
 
 /* ================= カテゴリー管理 ================= */
@@ -825,7 +917,6 @@ function parseFirebaseConfigInput(rawText) {
   try {
     return JSON.parse(text);
   } catch (e) {
-    // JSオブジェクト形式（const firebaseConfig = { apiKey: "...", ... };）からキーと値を安全に抽出
     const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
     const extracted = {};
     keys.forEach(k => {
@@ -1029,7 +1120,6 @@ function startRealtimeSync(uid) {
 
   unsubscribeDoc = docRef.onSnapshot(snap => {
     if (!snap.exists) {
-      // クラウド側にまだデータがない場合は端末データを初回アップロード
       if (items.length > 0 || manualItems.length > 0) {
         pushToCloudNow();
       }
@@ -1222,6 +1312,9 @@ function setLocationFilter(loc) {
 
 function setView(view) {
   currentView = view;
+  if (view !== 'all' && isReorderMode) {
+    isReorderMode = false;
+  }
   const statsSection = document.getElementById('stats-section');
   const btnAll = document.getElementById('view-btn-all');
   const btnShop = document.getElementById('view-btn-shopping');
@@ -1248,6 +1341,8 @@ function setView(view) {
   searchEl.classList.toggle('hidden', hideList);
   chipsEl.classList.toggle('hidden', hideList);
   itemsEl.classList.toggle('hidden', hideList);
+
+  updateSortUI();
 
   if (view === 'shopping') refreshUnitSelects();
   if (view === 'io') {
@@ -1527,14 +1622,6 @@ function resetBackupData() {
   showToast('初期状態に戻しました');
 }
 
-function openHelpModal() {
-  document.getElementById('help-modal').classList.remove('hidden');
-}
-
-function closeHelpModal() {
-  document.getElementById('help-modal').classList.add('hidden');
-}
-
 function renderItems() {
   updateStats();
   if (currentView === 'shopping') renderManualItems();
@@ -1555,7 +1642,11 @@ function renderItems() {
     return true;
   });
 
-  if (filtered.length === 0) {
+  const sorted = getSortedItems(filtered);
+  const visibleIds = sorted.map(i => i.id);
+  const visibleIdsJson = esc(JSON.stringify(visibleIds));
+
+  if (sorted.length === 0) {
     container.innerHTML = `
       <div class="empty-box">
         <div class="empty-icon">📦</div>
@@ -1566,7 +1657,7 @@ function renderItems() {
     return;
   }
 
-  container.innerHTML = filtered.map(item => {
+  container.innerHTML = sorted.map((item, idx) => {
     const st = getItemOverallStatus(item);
     const s1 = getStockStatus(item.home1, item.threshold);
     const s2 = getStockStatus(item.home2, item.threshold);
@@ -1579,6 +1670,13 @@ function renderItems() {
     const totalBuy = (currentLocation !== 'home2' && s1 !== 'ok' ? q1 : 0) + (currentLocation !== 'home1' && s2 !== 'ok' ? q2 : 0);
     const buyBadgeHtml = (currentView === 'shopping' && totalBuy > 0)
       ? `<span class="buy-total-badge">計 ${totalBuy}${esc(buyUnit)} 買う</span>`
+      : '';
+
+    const reorderButtonsHtml = (isReorderMode && currentView === 'all')
+      ? `
+        <button type="button" class="btn-move-item" onclick="moveItemOrder('${item.id}',-1,${visibleIdsJson})" ${idx === 0 ? 'disabled' : ''} aria-label="上へ移動">↑</button>
+        <button type="button" class="btn-move-item" onclick="moveItemOrder('${item.id}',1,${visibleIdsJson})" ${idx === sorted.length - 1 ? 'disabled' : ''} aria-label="下へ移動">↓</button>
+      `
       : '';
 
     let stockHtml = '';
@@ -1702,7 +1800,10 @@ function renderItems() {
               <div class="item-meta">${esc(item.category)}${item.memo ? ' ・ ' + esc(item.memo) : ''}</div>
             </div>
           </div>
-          <button type="button" class="btn-edit" onclick="openEditModal('${item.id}')" aria-label="編集">✎</button>
+          <div class="item-card-actions">
+            ${reorderButtonsHtml}
+            <button type="button" class="btn-edit" onclick="openEditModal('${item.id}')" aria-label="編集">✎</button>
+          </div>
         </div>
         ${stockHtml}
       </article>
@@ -1813,7 +1914,7 @@ function executeDelete() {
 }
 
 function copyShoppingList() {
-  const needItems = items.filter(item => getItemOverallStatus(item) !== 'ok');
+  const needItems = getSortedItems(items.filter(item => getItemOverallStatus(item) !== 'ok'));
   const activeManual = manualItems.filter(m => !m.done && (currentLocation === 'both' || m.loc === currentLocation || m.loc === 'both'));
   if (needItems.length === 0 && activeManual.length === 0) {
     showToast('買い物リストは空です');
@@ -1871,6 +1972,7 @@ window.addEventListener('DOMContentLoaded', () => {
   applyHouseNamesToUI();
   renderCategoryUI();
   refreshUnitSelects();
+  updateSortUI();
   renderItems();
   initFirebaseFromSavedConfig();
 });
