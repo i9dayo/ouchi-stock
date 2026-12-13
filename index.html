@@ -30,7 +30,7 @@ button{font:inherit;border:0;cursor:pointer;font-weight:700;border-radius:12px;t
 button:active{transform:scale(.96)}
 .hidden{display:none!important}
 
-/* ヘッダー（重なり防止＆すっきり配置） */
+/* ヘッダー */
 header{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
 .header-inner{max-width:680px;margin:auto;padding:12px 16px}
 .top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -67,7 +67,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 .stat-num{font-size:22px;font-weight:800;color:#0f172a;margin-top:4px}
 .stat-num small{font-size:11px;font-weight:600;color:var(--muted);margin-left:2px}
 
-/* メインビュー切り替えタブ（在庫一覧 / 買い物リスト / 移動 / プラン） */
+/* メインビュー切り替えタブ */
 .view-tabs-grid{display:grid;grid-template-columns:repeat(4,1fr);background:#e2e8f0;padding:4px;border-radius:14px;gap:4px;margin-bottom:12px}
 .view-tabs-grid button{background:transparent;color:#475569;padding:8px 3px;font-size:11.5px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
 .view-tabs-grid button.active{background:var(--white);color:#0f172a;box-shadow:0 1px 3px rgba(15,23,42,.08)}
@@ -84,7 +84,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 .btn-reorder-toggle.active{background:var(--primary);color:#fff;border-color:var(--primary)}
 .reorder-hint{background:var(--primary-soft);border:1px solid #c7d2fe;color:var(--primary);border-radius:12px;padding:8px 12px;font-size:11px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 
-/* 検索ボックス（クリア「×」1個だけ） */
+/* 検索ボックス */
 .search-wrap{position:relative;margin-bottom:10px}
 .search-box{width:100%;border:1px solid var(--line);background:var(--white);border-radius:14px;padding:11px 36px 11px 14px;font:inherit;font-size:14px;outline:none;user-select:text}
 .search-box:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
@@ -114,8 +114,8 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 .items-list.single-loc-grid .item-emoji{width:30px;height:30px;font-size:15px;border-radius:9px}
 .items-list.single-loc-grid .item-name{font-size:13px}
 .items-list.single-loc-grid .btn-edit{width:26px;height:26px;font-size:12px;border-radius:8px}
-.items-list.single-loc-grid .btn-move-item{width:24px;height:24px;font-size:11px;border-radius:7px}
-.items-list.single-loc-grid .drag-handle{width:26px;height:26px;font-size:15px;border-radius:7px}
+.items-list.single-loc-grid .btn-top-icon{width:26px;height:26px;font-size:13px;border-radius:8px}
+.items-list.single-loc-grid .drag-handle{width:28px;height:26px;font-size:14px;border-radius:8px}
 .items-list.single-loc-grid .home-box{padding:8px;border-radius:12px}
 .items-list.single-loc-grid .btn-step{width:28px;height:28px;font-size:15px}
 .items-list.single-loc-grid .stock-val{font-size:14px}
@@ -134,18 +134,13 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 .item-emoji{width:38px;height:38px;border-radius:12px;background:#f1f5f9;display:grid;place-items:center;font-size:18px;flex:none}
 .item-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .item-name{margin:0;font-size:15px;font-weight:800;color:#0f172a;word-break:break-word}
-.status-badge{font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}
-.status-badge.out{background:var(--red-soft);color:var(--red)}
-.status-badge.low{background:var(--amber-soft);color:var(--amber)}
-.status-badge.ok{background:var(--green-soft);color:var(--green)}
-.status-badge.skip{background:#e2e8f0;color:#475569}
 .buy-total-badge{background:#0f172a;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .item-meta{font-size:11px;color:var(--muted);margin-top:3px}
 .item-card-actions{display:flex;align-items:center;gap:4px;flex:none}
-.btn-edit{width:32px;height:32px;border-radius:10px;background:#f8fafc;color:#475569;border:1px solid var(--line);display:grid;place-items:center;flex:none}
-.btn-move-item{width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary);border:1px solid #c7d2fe;display:grid;place-items:center;flex:none;font-size:13px}
-.btn-move-item:disabled{opacity:.35;cursor:default}
-.drag-handle{width:32px;height:32px;border-radius:10px;background:#f1f5f9;color:#475569;border:1px solid var(--line);display:grid;place-items:center;flex:none;font-size:16px;cursor:grab;touch-action:none;user-select:none}
+.btn-edit{width:32px;height:32px;border-radius:10px;background:#f8fafc;color:#475569;border:1px solid var(--line);display:grid;place-items:center;flex:none;padding:0}
+.btn-top-icon{width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary);border:1px solid #c7d2fe;display:grid;place-items:center;font-size:14px;flex:none;padding:0}
+.btn-top-icon:disabled{opacity:.35;cursor:default}
+.drag-handle{width:34px;height:32px;border-radius:10px;background:#f1f5f9;color:#475569;border:1px solid var(--line);display:grid;place-items:center;font-size:16px;cursor:grab;touch-action:none;user-select:none;flex:none}
 .drag-handle:active{cursor:grabbing;background:var(--primary-soft);color:var(--primary)}
 
 /* 2拠点ボックス */
@@ -194,8 +189,8 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 .plan-item-row.checked{opacity:.55;text-decoration:line-through}
 .sug-btn{width:100%;text-align:left;background:#f8fafc;border:1px solid var(--line);color:#334155;padding:7px 10px;font-size:12px;border-radius:10px}
 .sug-btn.match{background:#f0fdfa;border-color:#99f6e4;color:#115e59}
-
-/* 設定パネル */
+.transfer-unreg-badge{background:var(--amber-soft);color:#92400e;font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.transfer-reg-badge{background:var(--green-soft);color:var(--green);font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}
 .io-panel{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .io-textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:monospace;font-size:11px;resize:vertical;user-select:text}
 .btn-mini{background:#f1f5f9;color:#334155;padding:7px 11px;font-size:12px;border-radius:10px}
@@ -318,7 +313,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 
   <!-- 手動並び替えモード中の案内バナー -->
   <div id="reorder-hint-banner" class="reorder-hint hidden">
-    <span>≡ を指でドラッグ、または「⤒」「↑」「↓」で順番変更できます</span>
+    <span>「⤒」で一番上へ、「≡」を指でドラッグして順番変更できます</span>
     <button type="button" class="btn-mini" style="background:var(--primary);color:#fff;padding:5px 10px;font-size:11px" onclick="toggleReorderMode()">完了</button>
   </div>
 
@@ -374,7 +369,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
     <div id="plan-detail-container"></div>
   </section>
 
-  <!-- 設定（拠点名編集・カテゴリー編集・クラウド同期・バックアップ）画面 -->
+  <!-- 設定画面 -->
   <section id="io-section" class="io-panel hidden">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div id="settings-sub-title" style="font-size:15px;font-weight:800;color:#0f172a">⚙️ 設定</div>
@@ -449,14 +444,29 @@ main{max-width:680px;margin:auto;padding:14px 16px}
       </div>
       <textarea id="io-textarea" class="io-textarea" placeholder="ここにバックアップデータが表示されます"></textarea>
     </div>
+
+    <!-- 商品データのクリア（同期設定などは維持） -->
+    <div id="settings-clear-items-panel" class="sub-panel" style="margin-bottom:0;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;font-weight:800;color:#334155">🗑️ 登録商品の削除（同期設定・カテゴリ等はそのまま残ります）</div>
+      <div style="font-size:12px;color:var(--muted)">登録した商品データのみをまとめて削除、または選んで削除できます。Googleログインやクラウド同期設定は消えません。</div>
+      <div class="manual-row" style="margin-bottom:0">
+        <button type="button" class="btn-mini" style="background:var(--amber-soft);color:#92400e" onclick="openBulkSelectDeleteModal()">☑️ 商品を選んで削除</button>
+        <button type="button" class="btn-mini danger" onclick="confirmClearAllItemsOnly()">🗑️ すべての登録商品を削除</button>
+      </div>
+    </div>
   </section>
 
   <!-- 買い物リスト時の見出し -->
-  <div id="shopping-items-heading" class="section-sub-label hidden">🛒 在庫不足の商品（買う個数の調整・見送り・買った完了ができます）</div>
+  <div id="shopping-items-heading" class="section-sub-label hidden">🛒 在庫不足の商品（買う個数を調整できます）</div>
 
-  <!-- 検索バー（クリア「×」1個のみ＋ヒット時自動クリア） -->
+  <!-- 検索バー（IME確定後に絞り込み＆Enter確定でキーボード収納） -->
   <div id="search-wrap" class="search-wrap">
-    <input type="search" id="search-input" class="search-box" autocomplete="off" oninput="onSearchInput()" placeholder="🔍 商品名で検索（未登録ならそのまま新規登録できます）">
+    <input type="search" id="search-input" class="search-box" autocomplete="off"
+      oncompositionstart="onSearchCompositionStart()"
+      oncompositionend="onSearchCompositionEnd()"
+      oninput="onSearchInput()"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();commitSearch();}"
+      placeholder="🔍 商品名で検索（未登録ならそのまま新規登録できます）">
     <button type="button" id="btn-search-clear" class="btn-search-clear hidden" onclick="clearSearch()" aria-label="検索クリア">✕</button>
   </div>
 
@@ -554,7 +564,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
   </div>
 </div>
 
-<!-- 移動予定追加モーダル（検索＆フリー入力対応） -->
+<!-- 移動予定追加モーダル -->
 <div id="transfer-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeTransferModal()">
   <div class="modal-card">
     <div class="modal-head">
@@ -564,7 +574,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
     <form onsubmit="handleTransferSubmit(event)">
       <div class="form-group">
         <label>移動する商品（検索・フリー入力対応）</label>
-        <input type="text" id="transfer-item-input" class="form-control" autocomplete="off" oninput="onTransferItemInput()" onfocus="onTransferItemInput()" placeholder="例：ほんだし、借りてた充電器など">
+        <input type="text" id="transfer-item-input" class="form-control" autocomplete="off" oninput="onTransferItemInput()" placeholder="例：ほんだし、借りてた充電器など">
         <div id="transfer-item-status" style="font-size:11px;font-weight:700;margin-top:5px;color:var(--muted)"></div>
         <div id="transfer-suggestions" style="display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:140px;overflow-y:auto"></div>
       </div>
@@ -617,7 +627,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
   </div>
 </div>
 
-<!-- 設定メニュー（選択肢）モーダル -->
+<!-- 設定メニューモーダル -->
 <div id="settings-menu-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeSettingsMenu()">
   <div class="modal-card">
     <div class="modal-head">
@@ -675,6 +685,39 @@ main{max-width:680px;margin:auto;padding:14px 16px}
         </div>
         <span style="color:var(--muted);font-size:16px">›</span>
       </button>
+      <button type="button" class="settings-menu-btn" onclick="openSettingsPanel('clearItems')">
+        <div class="settings-menu-btn-left">
+          <div class="settings-menu-icon" style="background:var(--red-soft);color:var(--red)">🗑️</div>
+          <div>
+            <div class="settings-menu-title">登録商品の削除（データクリア）</div>
+            <div class="settings-menu-desc">同期設定は残して商品をすべて／選択して削除</div>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:16px">›</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 選択削除モーダル -->
+<div id="bulk-delete-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeBulkDeleteModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>☑️ 商品を選んで削除</h2>
+      <button type="button" class="btn-icon" onclick="closeBulkDeleteModal()">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+      <div id="bulk-delete-count" style="font-size:12px;font-weight:800;color:var(--primary)">0件 選択中</div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn-mini" style="padding:5px 9px;font-size:11px" onclick="toggleAllBulkSelect(true)">すべて選択</button>
+        <button type="button" class="btn-mini" style="padding:5px 9px;font-size:11px" onclick="toggleAllBulkSelect(false)">解除</button>
+      </div>
+    </div>
+    <input type="search" id="bulk-delete-search" class="form-control" style="padding:8px 10px;font-size:13px;margin-bottom:8px" placeholder="🔍 商品名で絞り込み" oninput="renderBulkDeleteList()">
+    <div id="bulk-delete-list" style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-full" style="background:#f1f5f9;color:#334155;padding:11px" onclick="closeBulkDeleteModal()">キャンセル</button>
+      <button type="button" id="btn-exec-bulk-delete" class="btn-full" style="background:var(--red);color:#fff;padding:11px" onclick="executeBulkDelete()">選択した商品を削除</button>
     </div>
   </div>
 </div>
@@ -682,7 +725,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 <!-- トースト通知 -->
 <div id="toast" class="toast">保存しました</div>
 
-<!-- Firebase SDK（互換版・単一HTMLファイルで安全動作） -->
+<!-- Firebase SDK -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -729,6 +772,7 @@ let currentStatusFilter = 'all';
 let currentCategory = 'all';
 let currentSortMode = 'manual';
 let isReorderMode = false;
+let isComposingSearch = false;
 
 let duplicateCandidateItem = null;
 let selectedTransferItem = null;
@@ -842,7 +886,7 @@ function saveItems(skipCloudSync = false) {
   }
 }
 
-/* ================= 並び替え（手動↑↓・ドラッグ ＋ 自動ソート） ================= */
+/* ================= 並び替え（一番上へ⤒・ドラッグ≡ ＋ 自動ソート） ================= */
 function updateSortUI() {
   const sel = document.getElementById('sort-mode-select');
   if (sel) sel.value = currentSortMode;
@@ -874,29 +918,6 @@ function toggleReorderMode() {
     try { localStorage.setItem(SORT_MODE_KEY, 'manual'); } catch (e) {}
   }
   updateSortUI();
-  renderItems();
-}
-
-function moveItemOrder(id, delta, visibleIds) {
-  const posInVisible = visibleIds.indexOf(id);
-  const targetPos = posInVisible + delta;
-  if (posInVisible === -1 || targetPos < 0 || targetPos >= visibleIds.length) return;
-
-  const neighborId = visibleIds[targetPos];
-  const idxA = items.findIndex(i => i.id === id);
-  const idxB = items.findIndex(i => i.id === neighborId);
-  if (idxA === -1 || idxB === -1) return;
-
-  if (targetPos === 0 && delta < 0) {
-    const [moved] = items.splice(idxA, 1);
-    items.unshift(moved);
-  } else {
-    const [moved] = items.splice(idxA, 1);
-    const newNeighborIdx = items.findIndex(i => i.id === neighborId);
-    const insertIdx = delta < 0 ? newNeighborIdx : newNeighborIdx + 1;
-    items.splice(insertIdx, 0, moved);
-  }
-  saveItems();
   renderItems();
 }
 
@@ -1578,13 +1599,15 @@ function openSettingsPanel(panel) {
     houses: document.getElementById('settings-houses-panel'),
     categories: document.getElementById('settings-categories-panel'),
     sync: document.getElementById('settings-sync-panel'),
-    backup: document.getElementById('settings-backup-panel')
+    backup: document.getElementById('settings-backup-panel'),
+    clearItems: document.getElementById('settings-clear-items-panel')
   };
   const titles = {
     houses: '🏠 2拠点の編集',
     categories: '🏷️ カテゴリーの編集',
     sync: '☁️ Googleログイン＆クラウド同期',
-    backup: '🔄 共有・バックアップ'
+    backup: '🔄 共有・バックアップ',
+    clearItems: '🗑️ 登録商品の削除'
   };
   Object.keys(panels).forEach(k => {
     if (panels[k]) panels[k].classList.toggle('hidden', k !== panel);
@@ -1652,11 +1675,13 @@ function updateStats() {
   }
 
   const trBadge = document.getElementById('transfer-badge');
-  if (transferItems.length > 0) {
-    trBadge.textContent = transferItems.length;
-    trBadge.classList.remove('hidden');
-  } else {
-    trBadge.classList.add('hidden');
+  if (trBadge) {
+    if (transferItems.length > 0) {
+      trBadge.textContent = transferItems.length;
+      trBadge.classList.remove('hidden');
+    } else {
+      trBadge.classList.add('hidden');
+    }
   }
 }
 
@@ -1669,30 +1694,43 @@ function changeStock(id, homeKey, delta) {
   renderItems();
 }
 
-/* ================= 検索バー（×重複解消・ヒット時自動クリア・未登録バー） ================= */
+/* ================= 検索バー（IME確定後に絞り込み＆Enter確定でキーボード収納） ================= */
+function onSearchCompositionStart() {
+  isComposingSearch = true;
+}
+
+function onSearchCompositionEnd() {
+  isComposingSearch = false;
+  onSearchInput();
+}
+
 function onSearchInput() {
   const input = document.getElementById('search-input');
   const clearBtn = document.getElementById('btn-search-clear');
   const val = input ? input.value : '';
   if (clearBtn) clearBtn.classList.toggle('hidden', !val);
 
-  updateQuickAddBar(val.trim());
+  if (isComposingSearch) return;
+  const trimmed = val.trim();
+  updateQuickAddBar(trimmed);
   renderItems();
+}
 
-  // 検索して該当カードが表示されたタイミングで検索バーを自動クリア
-  if (val.trim() && (currentView === 'all' || currentView === 'shopping')) {
-    const hasCard = !!document.querySelector('#items-container .item-card');
-    if (hasCard) {
-      input.value = '';
-      if (clearBtn) clearBtn.classList.add('hidden');
-      updateQuickAddBar('');
-    }
-  }
+function commitSearch() {
+  const input = document.getElementById('search-input');
+  if (!input) return;
+  isComposingSearch = false;
+
+  const trimmed = input.value.trim();
+  updateQuickAddBar(trimmed);
+  renderItems();
+  input.blur();
 }
 
 function clearSearch() {
   const input = document.getElementById('search-input');
   const clearBtn = document.getElementById('btn-search-clear');
+  isComposingSearch = false;
   if (input) input.value = '';
   if (clearBtn) clearBtn.classList.add('hidden');
   updateQuickAddBar('');
@@ -1842,12 +1880,11 @@ function deleteManualItem(id) {
 }
 
 /* ================= 商品カード描画（在庫一覧＆買い物リスト・見送り） ================= */
-function buildItemCardHtml(item, idx, visibleIdsJson, sortedLen, isSkippedCard) {
+function buildItemCardHtml(item, isSkippedCard) {
   const st = getItemOverallStatus(item);
   const s1 = getStockStatus(item.home1, item.threshold);
   const s2 = getStockStatus(item.home2, item.threshold);
   const icon = getCategoryIcon(item.category);
-  const statusText = st === 'out' ? '在庫切れ' : st === 'low' ? '残りわずか' : '十分あり';
   const buyUnit = item.buyUnit || item.unit || '個';
 
   const q1 = getSuggestedBuyQty(item, 'home1');
@@ -1857,18 +1894,27 @@ function buildItemCardHtml(item, idx, visibleIdsJson, sortedLen, isSkippedCard) 
     ? `<span class="buy-total-badge">計 ${totalBuy}${esc(buyUnit)} 買う</span>`
     : '';
 
-  const reorderButtonsHtml = (isReorderMode && currentView === 'all')
-    ? `
-      <button type="button" class="btn-move-item" onclick="moveItemToTop('${item.id}')" ${items[0]?.id === item.id ? 'disabled' : ''} title="一番上へ移動">⤒</button>
-      <button type="button" class="btn-move-item" onclick="moveItemOrder('${item.id}',-1,${visibleIdsJson})" ${idx === 0 ? 'disabled' : ''}>↑</button>
-      <button type="button" class="btn-move-item" onclick="moveItemOrder('${item.id}',1,${visibleIdsJson})" ${idx === sortedLen - 1 ? 'disabled' : ''}>↓</button>
-      <span class="drag-handle" ontouchstart="startTouchDrag(event,'${item.id}')" onmousedown="startTouchDrag(event,'${item.id}')" title="ドラッグで並び替え">≡</span>
-    `
-    : '';
-
   const skipButtonHtml = (currentView === 'shopping')
     ? `<button type="button" class="btn-mini" style="padding:5px 8px;font-size:11px;white-space:nowrap" onclick="toggleSkipShopping('${item.id}')">${isSkippedCard ? '↩ 買うに戻す' : '👀 見送り'}</button>`
     : '';
+
+  const topIconHtml = (currentLocation === 'both')
+    ? `<button type="button" class="btn-top-icon" onclick="moveItemToTop('${item.id}')" ${items[0]?.id === item.id ? 'disabled' : ''} title="一番上へ">⤒</button>`
+    : '';
+
+  const actionsHtml = (isReorderMode && currentView === 'all')
+    ? `
+      <div class="item-card-actions">
+        ${topIconHtml}
+        <span class="drag-handle" ontouchstart="startTouchDrag(event,'${item.id}')" onmousedown="startTouchDrag(event,'${item.id}')" title="ドラッグで移動">≡</span>
+      </div>
+    `
+    : `
+      <div class="item-card-actions">
+        ${skipButtonHtml}
+        <button type="button" class="btn-edit" onclick="openEditModal('${item.id}')" aria-label="編集">✎</button>
+      </div>
+    `;
 
   let stockHtml = '';
   if (currentView === 'shopping') {
@@ -1985,17 +2031,12 @@ function buildItemCardHtml(item, idx, visibleIdsJson, sortedLen, isSkippedCard) 
           <div style="min-width:0;flex:1">
             <div class="item-title-row">
               <h3 class="item-name">${esc(item.name)}</h3>
-              <span class="status-badge ${st}">${statusText}</span>
               ${buyBadgeHtml}
             </div>
             <div class="item-meta">${esc(item.category)}${item.memo ? ' ・ ' + esc(item.memo) : ''}</div>
           </div>
         </div>
-        <div class="item-card-actions">
-          ${reorderButtonsHtml}
-          ${skipButtonHtml}
-          <button type="button" class="btn-edit" onclick="openEditModal('${item.id}')" aria-label="編集">✎</button>
-        </div>
+        ${actionsHtml}
       </div>
       ${stockHtml}
     </article>
@@ -2035,13 +2076,13 @@ function renderItems() {
     if (activeShop.length === 0) {
       container.innerHTML = `
         <div class="empty-box">
-          <div class="emoji">🛒</div>
+          <div class="empty-icon">🛒</div>
           <p class="empty-title">今すぐ買い足すものはありません</p>
           <p class="empty-sub">見送り中の商品は下の欄からいつでも戻せます</p>
         </div>
       `;
     } else {
-      container.innerHTML = activeShop.map((it, i) => buildItemCardHtml(it, i, '[]', activeShop.length, false)).join('');
+      container.innerHTML = activeShop.map(it => buildItemCardHtml(it, false)).join('');
     }
 
     if (skippedShop.length === 0) {
@@ -2050,16 +2091,13 @@ function renderItems() {
     } else {
       if (skipSection) skipSection.classList.remove('hidden');
       if (skipContainer) {
-        skipContainer.innerHTML = skippedShop.map((it, i) => buildItemCardHtml(it, i, '[]', skippedShop.length, true)).join('');
+        skipContainer.innerHTML = skippedShop.map(it => buildItemCardHtml(it, true)).join('');
       }
     }
     return;
   }
 
   if (skipSection) skipSection.classList.add('hidden');
-
-  const visibleIds = sorted.map(i => i.id);
-  const visibleIdsJson = esc(JSON.stringify(visibleIds));
 
   if (sorted.length === 0) {
     container.innerHTML = `
@@ -2072,10 +2110,10 @@ function renderItems() {
     return;
   }
 
-  container.innerHTML = sorted.map((item, idx) => buildItemCardHtml(item, idx, visibleIdsJson, sorted.length, false)).join('');
+  container.innerHTML = sorted.map(item => buildItemCardHtml(item, false)).join('');
 }
 
-/* ================= 2拠点間の移動リスト（検索＆フリー入力対応） ================= */
+/* ================= 2拠点間の移動リスト ================= */
 function openTransferModal(preselectItemId = null) {
   applyHouseNamesToUI();
   const inputEl = document.getElementById('transfer-item-input');
@@ -2123,11 +2161,9 @@ function onTransferItemInput() {
   if (!raw) {
     selectedTransferItem = null;
     statusEl.style.color = 'var(--muted)';
-    statusEl.textContent = '登録済み商品は候補から選択でき、未登録品もそのまま入力できます。';
+    statusEl.textContent = '文字を打つと登録済み商品が候補として出ます。未登録品もそのまま入力できます。';
     if (qtyLbl) qtyLbl.textContent = '移動する数量';
-    sugBox.innerHTML = items.slice(0, 5).map(it =>
-      `<button type="button" class="sug-btn" onclick="selectTransferCandidate('${it.id}')">${esc(it.name)} <span style="color:var(--muted);font-size:11px">（${esc(houseNames.home1)}:${it.home1} / ${esc(houseNames.home2)}:${it.home2}${esc(it.unit)}）</span></button>`
-    ).join('');
+    sugBox.innerHTML = '';
     return;
   }
 
@@ -2142,7 +2178,7 @@ function onTransferItemInput() {
   } else {
     selectedTransferItem = null;
     statusEl.style.color = 'var(--amber)';
-    statusEl.textContent = '⚠️ 登録なし（未登録アイテムとして移動リストに追加されます）';
+    statusEl.textContent = '⚠️ 在庫未登録の商品です（移動メモのみ追加・完了時の在庫自動増減はなし）';
     if (qtyLbl) qtyLbl.textContent = '移動する数量';
   }
 
@@ -2229,8 +2265,8 @@ function renderTransferView() {
     const fromLabel = tr.fromHome === 'home1' ? houseNames.home1 : houseNames.home2;
     const toLabel = tr.toHome === 'home1' ? houseNames.home1 : houseNames.home2;
     const regBadge = tr.isUnregistered
-      ? '<span class="status-badge skip">登録なし</span>'
-      : '<span class="status-badge ok">在庫連動</span>';
+      ? '<span class="transfer-unreg-badge">登録なし</span>'
+      : '<span class="transfer-reg-badge">在庫連動</span>';
 
     return `
       <div class="item-card ok">
@@ -2253,7 +2289,7 @@ function renderTransferView() {
   }).join('');
 }
 
-/* ================= プラン機能（プラン名編集対応） ================= */
+/* ================= プラン機能 ================= */
 function createPlan() {
   const icon = (document.getElementById('new-plan-icon')?.value || '🎒').trim() || '🎒';
   const title = (document.getElementById('new-plan-title')?.value || '').trim();
@@ -2441,7 +2477,7 @@ function renderPlanView() {
     </div>`;
 }
 
-/* ================= 商品登録・編集モーダル（重複警告付き） ================= */
+/* ================= 商品登録・編集モーダル ================= */
 function openAddModalFromSearch() {
   const typed = (document.getElementById('search-input')?.value || '').trim();
   openAddModal(typed);
@@ -2580,7 +2616,22 @@ function deleteCurrentItem() {
   const id = document.getElementById('edit-id').value;
   const item = items.find(i => i.id === id);
   if (!item) return;
+  pendingConfirmAction = 'single';
   document.getElementById('confirm-message').textContent = `「${item.name}」をリストから削除します。`;
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+let pendingConfirmAction = 'single';
+let bulkSelectedIds = new Set();
+
+function confirmClearAllItemsOnly() {
+  if (items.length === 0) {
+    showToast('削除する登録商品がありません');
+    return;
+  }
+  pendingConfirmAction = 'clearAllItems';
+  document.getElementById('confirm-message').textContent =
+    `登録されている商品（全${items.length}件）をすべて削除します。Googleログインやクラウド同期設定・拠点名・カテゴリーはそのまま残ります。よろしいですか？`;
   document.getElementById('confirm-modal').classList.remove('hidden');
 }
 
@@ -2589,6 +2640,15 @@ function closeConfirmModal() {
 }
 
 function executeDelete() {
+  if (pendingConfirmAction === 'clearAllItems') {
+    items = [];
+    skippedShoppingIds = [];
+    saveItems();
+    closeConfirmModal();
+    renderAllViews();
+    showToast('すべての登録商品を削除しました（同期設定は維持されています）');
+    return;
+  }
   const id = document.getElementById('edit-id').value;
   items = items.filter(i => i.id !== id);
   skippedShoppingIds = skippedShoppingIds.filter(sid => sid !== id);
@@ -2597,6 +2657,89 @@ function executeDelete() {
   closeModal();
   renderAllViews();
   showToast('削除しました');
+}
+
+function openBulkSelectDeleteModal() {
+  if (items.length === 0) {
+    showToast('登録されている商品がありません');
+    return;
+  }
+  bulkSelectedIds = new Set();
+  const s = document.getElementById('bulk-delete-search');
+  if (s) s.value = '';
+  renderBulkDeleteList();
+  document.getElementById('bulk-delete-modal').classList.remove('hidden');
+}
+
+function closeBulkDeleteModal() {
+  document.getElementById('bulk-delete-modal').classList.add('hidden');
+}
+
+function toggleBulkSelectItem(id) {
+  if (bulkSelectedIds.has(id)) bulkSelectedIds.delete(id);
+  else bulkSelectedIds.add(id);
+  updateBulkDeleteCountUI();
+}
+
+function toggleAllBulkSelect(selectAll) {
+  const q = (document.getElementById('bulk-delete-search')?.value || '').trim().toLowerCase();
+  const visible = items.filter(it => !q || (it.name + ' ' + (it.category || '')).toLowerCase().includes(q));
+  if (selectAll) visible.forEach(it => bulkSelectedIds.add(it.id));
+  else visible.forEach(it => bulkSelectedIds.delete(it.id));
+  renderBulkDeleteList();
+}
+
+function updateBulkDeleteCountUI() {
+  const cntEl = document.getElementById('bulk-delete-count');
+  const btnEl = document.getElementById('btn-exec-bulk-delete');
+  const n = bulkSelectedIds.size;
+  if (cntEl) cntEl.textContent = `${n}件 選択中（全${items.length}件）`;
+  if (btnEl) {
+    btnEl.textContent = n > 0 ? `選択した${n}件を削除` : '選択した商品を削除';
+    btnEl.style.opacity = n > 0 ? '1' : '0.5';
+  }
+}
+
+function renderBulkDeleteList() {
+  const listEl = document.getElementById('bulk-delete-list');
+  if (!listEl) return;
+  const q = (document.getElementById('bulk-delete-search')?.value || '').trim().toLowerCase();
+  const visible = items.filter(it => !q || (it.name + ' ' + (it.category || '')).toLowerCase().includes(q));
+
+  if (visible.length === 0) {
+    listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:16px">該当する商品がありません</div>`;
+  } else {
+    listEl.innerHTML = visible.map(it => {
+      const checked = bulkSelectedIds.has(it.id) ? 'checked' : '';
+      const icon = getCategoryIcon(it.category);
+      return `
+        <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid var(--line);cursor:pointer;margin:0">
+          <input type="checkbox" ${checked} onchange="toggleBulkSelectItem('${it.id}')">
+          <span style="font-size:16px">${esc(icon)}</span>
+          <div style="min-width:0;flex:1">
+            <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</div>
+            <div style="font-size:10.5px;color:var(--muted)">${esc(it.category)} ・ ${esc(houseNames.home1)}:${it.home1} / ${esc(houseNames.home2)}:${it.home2}${esc(it.unit)}</div>
+          </div>
+        </label>
+      `;
+    }).join('');
+  }
+  updateBulkDeleteCountUI();
+}
+
+function executeBulkDelete() {
+  const n = bulkSelectedIds.size;
+  if (n === 0) {
+    showToast('削除する商品にチェックを入れてください');
+    return;
+  }
+  items = items.filter(it => !bulkSelectedIds.has(it.id));
+  skippedShoppingIds = skippedShoppingIds.filter(sid => !bulkSelectedIds.has(sid));
+  bulkSelectedIds.clear();
+  saveItems();
+  closeBulkDeleteModal();
+  renderAllViews();
+  showToast(`${n}件の商品を削除しました`);
 }
 
 /* ================= バックアップ＆コピー ================= */
