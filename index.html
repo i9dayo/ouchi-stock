@@ -43,6 +43,7 @@ h1{font-size:17px;margin:0;font-weight:800;color:#0f172a;line-height:1.25;white-
 .sync-pill{font-size:10.5px;font-weight:800;padding:6px 10px;border-radius:99px;background:#f1f5f9;color:var(--muted);border:1px solid var(--line);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .sync-pill.online{background:var(--green-soft);color:var(--green);border-color:#a7f3d0}
 .sync-pill.syncing{background:var(--amber-soft);color:var(--amber);border-color:#fde68a}
+.sync-pill.paused{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
 .btn-gear{width:36px;height:36px;background:var(--white);border:1px solid var(--line);color:#334155;font-size:16px;display:grid;place-items:center;padding:0;flex:none;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 
 /* 拠点タブ */
@@ -402,8 +403,9 @@ main{max-width:680px;margin:auto;padding:14px 16px}
           <div id="cloud-user-status" style="font-size:12px;font-weight:800;color:#0f172a">未ログイン（端末内のみ保存中）</div>
           <div id="cloud-user-email" style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">設定を保存後にログインできます</div>
         </div>
-        <div style="display:flex;gap:6px;flex:none">
+        <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">
           <button type="button" id="btn-google-login" class="btn-primary" style="padding:8px 12px;font-size:12px" onclick="signInWithGoogle()">Googleでログイン</button>
+          <button type="button" id="btn-sync-pause" class="btn-mini hidden" onclick="toggleSyncPause()">⏸ 一時停止</button>
           <button type="button" id="btn-google-logout" class="btn-mini hidden" onclick="signOutGoogle()">ログアウト</button>
         </div>
       </div>
@@ -420,15 +422,15 @@ main{max-width:680px;margin:auto;padding:14px 16px}
     </div>
 
     <!-- 共有・バックアップ -->
-    <div id="settings-backup-panel" class="sub-panel" style="margin-bottom:0;display:flex;flex-direction:column;gap:8px">
-      <div style="font-size:12px;font-weight:800;color:#334155">🔄 共有・バックアップ（テキスト保存）</div>
-      <div style="font-size:12px;color:var(--muted)">バックアップ用テキストをコピーしてメモやLINEに保存したり、貼り付けて復元できます。</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">
-        <button type="button" class="btn-mini" onclick="exportBackupData()">データを書き出す</button>
-        <button type="button" class="btn-mini" style="background:var(--primary);color:#fff" onclick="importBackupData()">テキストから復元</button>
-        <button type="button" class="btn-mini danger" onclick="resetBackupData()">初期状態に戻す</button>
+    <div id="settings-backup-panel" class="sub-panel" style="margin-bottom:0;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;font-weight:800;color:#334155">🔄 共有・バックアップ（ファイル保存）</div>
+      <div style="font-size:12px;color:var(--muted)">データをJSONファイルとしてダウンロード保存し、ファイルを選ぶだけで復元できます。</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button type="button" class="btn-primary btn-full" style="padding:10px 14px;font-size:13px" onclick="exportBackupFile()">📥 バックアップをファイル保存（JSON）</button>
+        <button type="button" class="btn-mini" style="background:#fff;border:1px solid #c7d2fe;color:var(--primary);padding:10px 14px;font-size:13px;width:100%" onclick="triggerImportBackupFile()">📂 ファイルを選択して復元</button>
+        <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="handleImportBackupFile(event)">
+        <button type="button" class="btn-mini danger" style="padding:9px 14px;font-size:12px;width:100%" onclick="resetBackupData()">初期状態に戻す</button>
       </div>
-      <textarea id="io-textarea" class="io-textarea" placeholder="ここにバックアップデータが表示されます"></textarea>
     </div>
 
     <!-- 商品データのクリア（同期設定などは維持） -->
@@ -713,6 +715,7 @@ const PLANS_KEY = 'daily_stock_manager_plans_v1';
 const FB_CONFIG_KEY = 'daily_stock_manager_fb_config_v1';
 const UPDATED_AT_KEY = 'daily_stock_manager_updated_at_v1';
 const SORT_MODE_KEY = 'daily_stock_manager_sort_mode_v1';
+const SYNC_PAUSED_KEY = 'daily_stock_manager_sync_paused_v1';
 
 const DEFAULT_UNITS = ['個', '本', 'パック', '袋', '箱', 'ロール', '枚', '缶'];
 const DEFAULT_CATEGORIES = [
@@ -759,6 +762,7 @@ let currentUser = null;
 let unsubscribeDoc = null;
 let isApplyingRemote = false;
 let cloudPushTimer = null;
+let isSyncPaused = false;
 
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, s => ({
@@ -840,6 +844,7 @@ function loadItems() {
     currentSortMode = savedSort;
   }
   localUpdatedAt = Number(localStorage.getItem(UPDATED_AT_KEY)) || 0;
+  isSyncPaused = localStorage.getItem(SYNC_PAUSED_KEY) === '1';
 }
 
 function saveItems(skipCloudSync = false) {
@@ -1165,23 +1170,38 @@ function updateCloudUI() {
   const logoutBtn = document.getElementById('btn-google-logout');
   if (!statusEl) return;
 
+  const pauseBtn = document.getElementById('btn-sync-pause');
   if (currentUser) {
-    statusEl.textContent = '✅ クラウド同期中';
-    emailEl.textContent = currentUser.email || currentUser.displayName || 'ログイン済み';
     loginBtn.classList.add('hidden');
     logoutBtn.classList.remove('hidden');
-    updateSyncBadge('online', '☁️ 同期中');
+    if (pauseBtn) {
+      pauseBtn.classList.remove('hidden');
+      pauseBtn.textContent = isSyncPaused ? '▶ 再開' : '⏸ 一時停止';
+      pauseBtn.style.background = isSyncPaused ? 'var(--primary)' : '#f1f5f9';
+      pauseBtn.style.color = isSyncPaused ? '#fff' : '#334155';
+    }
+    if (isSyncPaused) {
+      statusEl.textContent = '⏸ 同期を一時停止中（端末保存のみ）';
+      emailEl.textContent = currentUser.email || currentUser.displayName || 'ログイン済み';
+      updateSyncBadge('paused', '⏸ 停止中');
+    } else {
+      statusEl.textContent = '✅ クラウド同期中';
+      emailEl.textContent = currentUser.email || currentUser.displayName || 'ログイン済み';
+      updateSyncBadge('online', '☁️ 同期中');
+    }
   } else if (fbApp) {
     statusEl.textContent = '未ログイン（端末内のみ保存中）';
     emailEl.textContent = '「Googleでログイン」を押すと同期が始まります';
     loginBtn.classList.remove('hidden');
     logoutBtn.classList.add('hidden');
+    if (pauseBtn) pauseBtn.classList.add('hidden');
     updateSyncBadge('', '未ログイン');
   } else {
     statusEl.textContent = '未設定（端末内のみ保存中）';
     emailEl.textContent = '下にfirebaseConfigを貼り付けて保存してください';
     loginBtn.classList.remove('hidden');
     logoutBtn.classList.add('hidden');
+    if (pauseBtn) pauseBtn.classList.add('hidden');
     updateSyncBadge('', '端末保存');
   }
 }
@@ -1202,7 +1222,7 @@ function initFirebaseFromSavedConfig() {
     fbAuth.onAuthStateChanged(user => {
       currentUser = user || null;
       updateCloudUI();
-      if (currentUser) startRealtimeSync(currentUser.uid);
+      if (currentUser && !isSyncPaused) startRealtimeSync(currentUser.uid);
       else if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
     });
   } catch (e) { updateCloudUI(); }
@@ -1298,8 +1318,27 @@ function applyRemoteState(data) {
   }
 }
 
+function toggleSyncPause() {
+  if (!fbAuth || !currentUser) {
+    showToast('ログイン中のみ同期の一時停止・再開ができます');
+    return;
+  }
+  isSyncPaused = !isSyncPaused;
+  try { localStorage.setItem(SYNC_PAUSED_KEY, isSyncPaused ? '1' : '0'); } catch (e) {}
+  if (isSyncPaused) {
+    if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
+    clearTimeout(cloudPushTimer);
+    updateCloudUI();
+    showToast('クラウド同期を一時停止しました（端末保存は続きます）');
+  } else {
+    updateCloudUI();
+    startRealtimeSync(currentUser.uid);
+    showToast('クラウド同期を再開しました');
+  }
+}
+
 function startRealtimeSync(uid) {
-  if (!fbDb) return;
+  if (!fbDb || isSyncPaused) return;
   if (unsubscribeDoc) unsubscribeDoc();
   const docRef = getUserStateDocRef(uid);
 
@@ -1322,14 +1361,14 @@ function startRealtimeSync(uid) {
 }
 
 function scheduleCloudPush() {
-  if (!fbDb || !currentUser) return;
+  if (!fbDb || !currentUser || isSyncPaused) return;
   updateSyncBadge('syncing', '☁️ 保存中...');
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(() => { pushToCloudNow(); }, 450);
 }
 
 async function pushToCloudNow() {
-  if (!fbDb || !currentUser) return;
+  if (!fbDb || !currentUser || isSyncPaused) return;
   try {
     await getUserStateDocRef(currentUser.uid).set({
       items,
@@ -2832,42 +2871,69 @@ function executeBulkDelete() {
 }
 
 /* ================= バックアップ＆LINEコピー ================= */
-function exportBackupData() {
-  document.getElementById('io-textarea').value = JSON.stringify({
-    items, manualItems, unitUsage, houseNames, categories, skippedShoppingIds, transferItems, eventPlans
-  }, null, 2);
-  showToast('バックアップデータを書き出しました');
+function exportBackupFile() {
+  const payload = {
+    items, manualItems, unitUsage, houseNames, categories, skippedShoppingIds, transferItems, eventPlans,
+    exportedAt: new Date().toISOString()
+  };
+  const jsonStr = JSON.stringify(payload, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const filename = `ouchi-stock-${y}-${m}-${d}.json`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`${filename} を保存しました`);
 }
 
-function importBackupData() {
-  const raw = document.getElementById('io-textarea').value.trim();
-  if (!raw) { showToast('復元するデータを貼り付けてください'); return; }
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed.items)) items = parsed.items;
-    if (Array.isArray(parsed.manualItems)) manualItems = parsed.manualItems;
-    if (parsed.unitUsage && typeof parsed.unitUsage === 'object') unitUsage = parsed.unitUsage;
-    if (parsed.houseNames && typeof parsed.houseNames === 'object') {
-      houseNames = {
-        home1: (parsed.houseNames.home1 || '川沿(実家)').trim(),
-        home2: (parsed.houseNames.home2 || '星置(自宅)').trim()
-      };
+function triggerImportBackupFile() {
+  const input = document.getElementById('backup-file-input');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function handleImportBackupFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(String(e.target.result || ''));
+      if (Array.isArray(parsed.items)) items = parsed.items;
+      if (Array.isArray(parsed.manualItems)) manualItems = parsed.manualItems;
+      if (parsed.unitUsage && typeof parsed.unitUsage === 'object') unitUsage = parsed.unitUsage;
+      if (parsed.houseNames && typeof parsed.houseNames === 'object') {
+        houseNames = {
+          home1: (parsed.houseNames.home1 || '川沿(実家)').trim(),
+          home2: (parsed.houseNames.home2 || '星置(自宅)').trim()
+        };
+      }
+      if (Array.isArray(parsed.categories) && parsed.categories.length > 0) categories = parsed.categories;
+      if (Array.isArray(parsed.skippedShoppingIds)) skippedShoppingIds = parsed.skippedShoppingIds;
+      if (Array.isArray(parsed.transferItems)) transferItems = parsed.transferItems;
+      if (Array.isArray(parsed.eventPlans)) {
+        eventPlans = parsed.eventPlans;
+        activePlanId = eventPlans[0] ? eventPlans[0].id : null;
+      }
+      saveItems();
+      applyHouseNamesToUI();
+      renderCategoryUI();
+      renderAllViews();
+      showToast('バックアップファイルから復元しました');
+    } catch (err) {
+      showToast('JSONファイルの形式が正しくありません');
     }
-    if (Array.isArray(parsed.categories) && parsed.categories.length > 0) categories = parsed.categories;
-    if (Array.isArray(parsed.skippedShoppingIds)) skippedShoppingIds = parsed.skippedShoppingIds;
-    if (Array.isArray(parsed.transferItems)) transferItems = parsed.transferItems;
-    if (Array.isArray(parsed.eventPlans)) {
-      eventPlans = parsed.eventPlans;
-      activePlanId = eventPlans[0] ? eventPlans[0].id : null;
-    }
-    saveItems();
-    applyHouseNamesToUI();
-    renderCategoryUI();
-    renderAllViews();
-    showToast('データを復元しました');
-  } catch (e) {
-    showToast('JSONの形式が正しくありません');
-  }
+  };
+  reader.readAsText(file, 'utf-8');
 }
 
 function resetBackupData() {
