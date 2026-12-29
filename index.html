@@ -120,13 +120,15 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 .items-list.single-loc-grid .item-top{margin-bottom:8px;gap:6px}
 .items-list.single-loc-grid .item-emoji{width:30px;height:30px;font-size:15px;border-radius:9px}
 .items-list.single-loc-grid .item-name{font-size:13px}
-.items-list.single-loc-grid .btn-edit{width:26px;height:26px;font-size:12px;border-radius:8px}
+.items-list.single-loc-grid .btn-edit,
+.items-list.single-loc-grid .btn-pin{width:26px;height:26px;font-size:12px;border-radius:8px}
 .items-list.single-loc-grid .drag-handle{width:28px;height:26px;font-size:14px;border-radius:8px}
 .items-list.single-loc-grid .home-box{padding:8px;border-radius:12px}
 .items-list.single-loc-grid .btn-step{width:28px;height:28px;font-size:15px}
 .items-list.single-loc-grid .stock-val{font-size:14px}
 
 .item-card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 1px 3px rgba(15,23,42,.03);border-left-width:5px;transition:transform .12s,box-shadow .12s,opacity .12s;min-width:0}
+.item-card.pinned-card{box-shadow:0 0 0 1px #fde68a,0 2px 6px rgba(217,119,6,.08)}
 .item-card.dragging{opacity:.45;transform:scale(.98);box-shadow:0 10px 24px rgba(79,70,229,.22);border-color:var(--primary)}
 .item-card.drag-over{outline:2px dashed var(--primary);outline-offset:2px}
 .item-card.out{border-left-color:var(--red)}
@@ -144,6 +146,8 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 .item-meta{font-size:11px;color:var(--muted);margin-top:3px}
 .item-card-actions{display:flex;align-items:center;gap:4px;flex:none}
 .btn-edit{width:32px;height:32px;border-radius:10px;background:#f8fafc;color:#475569;border:1px solid var(--line);display:grid;place-items:center;flex:none;padding:0}
+.btn-pin{width:32px;height:32px;border-radius:10px;background:#f8fafc;color:#64748b;border:1px solid var(--line);display:grid;place-items:center;flex:none;padding:0;font-size:14px;opacity:.65}
+.btn-pin.pinned{background:var(--amber-soft);color:var(--amber);border-color:#fcd34d;opacity:1}
 .btn-top-icon{width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary);border:1px solid #c7d2fe;display:grid;place-items:center;font-size:14px;flex:none;padding:0}
 .btn-top-icon:disabled{opacity:.35;cursor:default}
 .drag-handle{width:34px;height:32px;border-radius:10px;background:#f1f5f9;color:#475569;border:1px solid var(--line);display:grid;place-items:center;font-size:16px;cursor:grab;touch-action:none;user-select:none;flex:none}
@@ -309,6 +313,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
     <div id="sort-controls" class="sort-controls">
       <select id="sort-mode-select" class="sort-select" onchange="setSortMode(this.value)" aria-label="並び替え順">
         <option value="manual">↕ 手動順</option>
+        <option value="usage">🔥 よく使う順</option>
         <option value="status">⚠️ 不足順</option>
         <option value="name">🔤 名前順</option>
         <option value="category">🏷️ カテゴリ順</option>
@@ -319,7 +324,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
 
   <!-- 手動並び替えモード中の案内バナー -->
   <div id="reorder-hint-banner" class="reorder-hint hidden">
-    <span>2軒比較は「⤒」で一番上へ、「≡」を指でドラッグして順番変更できます</span>
+    <span>どの並び順でも「⤒」で一番上へ、「≡」をドラッグして順番変更できます</span>
     <button type="button" class="btn-mini" style="background:var(--primary);color:#fff;padding:5px 10px;font-size:11px" onclick="toggleReorderMode()">完了</button>
   </div>
 
@@ -646,6 +651,15 @@ const UPDATED_AT_KEY = 'daily_stock_manager_updated_at_v1';
 const SORT_MODE_KEY = 'daily_stock_manager_sort_mode_v1';
 const SYNC_PAUSED_KEY = 'daily_stock_manager_sync_paused_v1';
 
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBtRZx3xGs92r06RDLMZ-JR0RBvcl0D7vU",
+  authDomain: "ouchi-stock-f9c34.firebaseapp.com",
+  projectId: "ouchi-stock-f9c34",
+  storageBucket: "ouchi-stock-f9c34.firebasestorage.app",
+  messagingSenderId: "134101779365",
+  appId: "1:134101779365:web:2f0f9333c523f044f69e4c"
+};
+
 const DEFAULT_UNITS = ['個', '本', 'パック', '袋', '箱', 'ロール', '枚', '缶'];
 const DEFAULT_CATEGORIES = [
   { name: '食品・飲料', icon: '🥫' },
@@ -707,7 +721,7 @@ function loadItems() {
   activePlanId = eventPlans[0]?.id || null;
 
   const s = localStorage.getItem(SORT_MODE_KEY);
-  if (s && ['manual', 'status', 'name', 'category'].includes(s)) currentSortMode = s;
+  if (s && ['manual', 'usage', 'status', 'name', 'category'].includes(s)) currentSortMode = s;
   localUpdatedAt = Number(localStorage.getItem(UPDATED_AT_KEY)) || 0;
   isSyncPaused = localStorage.getItem(SYNC_PAUSED_KEY) === '1';
 }
@@ -828,9 +842,11 @@ function updateCloudUI() {
 function initFirebaseFromSavedConfig() {
   const savedCfgStr = localStorage.getItem(FB_CONFIG_KEY);
   const inputEl = document.getElementById('firebase-config-input');
-  if (savedCfgStr && inputEl && !inputEl.value) inputEl.value = savedCfgStr;
-  if (!savedCfgStr || typeof firebase === 'undefined') { updateCloudUI(); return; }
-  const cfg = parseFirebaseConfigInput(savedCfgStr);
+  const cfg = savedCfgStr ? parseFirebaseConfigInput(savedCfgStr) : DEFAULT_FIREBASE_CONFIG;
+  if (inputEl && !inputEl.value) {
+    inputEl.value = JSON.stringify(cfg || DEFAULT_FIREBASE_CONFIG, null, 2);
+  }
+  if (typeof firebase === 'undefined') { updateCloudUI(); return; }
   if (!cfg) { updateCloudUI(); return; }
 
   try {
@@ -878,7 +894,7 @@ function clearFirebaseConfig() {
   currentUser = null;
   fbApp = null;
   const inputEl = document.getElementById('firebase-config-input');
-  if (inputEl) inputEl.value = '';
+  if (inputEl) inputEl.value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
   updateCloudUI();
   showToast('Firebase設定を解除しました');
 }
@@ -1051,7 +1067,29 @@ async function forceCloudPull() {
   }
 }
 
-/* ================= 並び替え・カテゴリー ================= */
+/* ================= ピン留め・よく使う順・並び替え・カテゴリー ================= */
+function recordItemUsage(item) {
+  if (!item) return;
+  item.useCount = (Number(item.useCount) || 0) + 1;
+}
+
+function togglePinItem(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item.pinned = !item.pinned;
+  saveItems();
+  renderItems();
+  showToast(item.pinned ? `「${item.name}」をピン留めしました` : `「${item.name}」のピン留めを解除しました`);
+}
+
+function commitCurrentOrderToManual() {
+  if (currentSortMode === 'manual') return;
+  items = getSortedItems(items);
+  currentSortMode = 'manual';
+  try { localStorage.setItem(SORT_MODE_KEY, 'manual'); } catch (e) {}
+  updateSortUI();
+}
+
 function updateSortUI() {
   const sel = document.getElementById('sort-mode-select');
   if (sel) sel.value = currentSortMode;
@@ -1064,18 +1102,43 @@ function updateSortUI() {
   const sortWrap = document.getElementById('sort-controls');
   if (sortWrap) sortWrap.classList.toggle('hidden', currentView !== 'all' && currentView !== 'shopping');
 }
-function setSortMode(mode) { currentSortMode = mode; try { localStorage.setItem(SORT_MODE_KEY, mode); } catch (e) {} if (mode !== 'manual') isReorderMode = false; updateSortUI(); renderItems(); }
-function toggleReorderMode() { isReorderMode = !isReorderMode; if (isReorderMode) { currentSortMode = 'manual'; try { localStorage.setItem(SORT_MODE_KEY, 'manual'); } catch (e) {} } updateSortUI(); renderItems(); }
-function moveItemToTop(id) { const idx = items.findIndex(i => i.id === id); if (idx <= 0) return; items.unshift(items.splice(idx, 1)[0]); saveItems(); renderItems(); showToast('一番上に移動しました'); }
+
+function setSortMode(mode) {
+  currentSortMode = mode;
+  try { localStorage.setItem(SORT_MODE_KEY, mode); } catch (e) {}
+  updateSortUI();
+  renderItems();
+}
+
+function toggleReorderMode() {
+  isReorderMode = !isReorderMode;
+  updateSortUI();
+  renderItems();
+}
+
+function moveItemToTop(id) {
+  commitCurrentOrderToManual();
+  const idx = items.findIndex(i => i.id === id);
+  if (idx <= 0) return;
+  items.unshift(items.splice(idx, 1)[0]);
+  saveItems();
+  renderItems();
+  showToast('一番上に移動しました（手動順で反映）');
+}
+
 function moveItemBeforeOrAfter(draggedId, targetId, placeAfter) {
   if (!draggedId || !targetId || draggedId === targetId) return;
+  commitCurrentOrderToManual();
   const fromIdx = items.findIndex(i => i.id === draggedId); if (fromIdx === -1) return;
   const [moved] = items.splice(fromIdx, 1);
   let toIdx = items.findIndex(i => i.id === targetId);
   if (toIdx === -1) { items.splice(fromIdx, 0, moved); return; }
   if (placeAfter) toIdx += 1;
-  items.splice(toIdx, 0, moved); saveItems(); renderItems();
+  items.splice(toIdx, 0, moved);
+  saveItems();
+  renderItems();
 }
+
 let dragState = { active: false, draggedId: null, overId: null, placeAfter: false };
 function startTouchDrag(e, id) {
   if (!isReorderMode || currentView !== 'all') return; e.preventDefault();
@@ -1109,15 +1172,16 @@ document.addEventListener('mousemove', e => { if (dragState.active) handleGlobal
 document.addEventListener('mouseup', () => { if (dragState.active) endGlobalPointerDrag(); });
 
 function getSortedItems(list) {
-  if (currentSortMode === 'manual') return list;
   const sr = { out: 0, low: 1, ok: 2 };
   const cr = name => { const i = categories.findIndex(c => c.name === name); return i === -1 ? 999 : i; };
-  return [...list].sort((a, b) => {
+  const base = currentSortMode === 'manual' ? [...list] : [...list].sort((a, b) => {
+    if (currentSortMode === 'usage') return ((Number(b.useCount) || 0) - (Number(a.useCount) || 0)) || a.name.localeCompare(b.name, 'ja');
     if (currentSortMode === 'status') return (sr[getItemOverallStatus(a)] - sr[getItemOverallStatus(b)]) || a.name.localeCompare(b.name, 'ja');
     if (currentSortMode === 'name') return a.name.localeCompare(b.name, 'ja');
     if (currentSortMode === 'category') return (cr(a.category) - cr(b.category)) || a.name.localeCompare(b.name, 'ja');
     return 0;
   });
+  return base.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 }
 
 function renderCategoryUI() {
@@ -1229,6 +1293,7 @@ function adjustBuyQty(id, homeKey, delta) {
   const item = items.find(i => i.id === id); if (!item) return;
   item.buyOverride = item.buyOverride || { home1: null, home2: null };
   item.buyOverride[homeKey] = Math.max(0, getSuggestedBuyQty(item, homeKey) + delta);
+  recordItemUsage(item);
   saveItems(); renderItems();
 }
 function completeBuy(id, homeKey) {
@@ -1238,6 +1303,7 @@ function completeBuy(id, homeKey) {
   item[homeKey] = Math.max(0, Number(item[homeKey] || 0) + addedStock);
   if (item.buyOverride) item.buyOverride[homeKey] = null;
   skippedShoppingIds = skippedShoppingIds.filter(sid => sid !== id);
+  recordItemUsage(item);
   saveItems(); renderItems();
   showToast(`${homeKey === 'home1' ? houseNames.home1 : houseNames.home2}の「${item.name}」を＋${addedStock}${item.unit}しました！`);
 }
@@ -1327,6 +1393,7 @@ function changeStock(id, homeKey, delta) {
   const item = items.find(i => i.id === id); if (!item) return;
   item[homeKey] = Math.max(0, Number(item[homeKey] || 0) + delta);
   if (item.buyOverride) item.buyOverride[homeKey] = null;
+  recordItemUsage(item);
   saveItems(); renderItems();
 }
 
@@ -1384,6 +1451,7 @@ function addStockItemToShoppingById(itemId) {
     else { it.buyOverride.home1 = getSuggestedBuyQty(it, 'home1') + 1; it.buyOverride.home2 = getSuggestedBuyQty(it, 'home2') + 1; }
   }
   skippedShoppingIds = skippedShoppingIds.filter(sid => sid !== it.id);
+  recordItemUsage(it);
   if (currentCategory !== 'all' && it.category !== currentCategory) { currentCategory = 'all'; renderCategoryUI(); }
   document.getElementById('search-input')?.blur(); clearSearch(); saveItems(); renderItems();
   showToast(`「${it.name}」を買い物カードに追加しました`);
@@ -1414,7 +1482,7 @@ function toggleManualItem(id) { const m = manualItems.find(x => x.id === id); if
 function changeManualQty(id, d) { const m = manualItems.find(x => x.id === id); if (m) { m.qty = Math.max(1, (Number(m.qty) || 1) + d); saveItems(); renderItems(); } }
 function deleteManualItem(id) { manualItems = manualItems.filter(x => x.id !== id); saveItems(); renderItems(); }
 
-function buildItemCardHtml(item, isSkippedCard) {
+function buildItemCardHtml(item, isSkippedCard, firstDisplayedId) {
   const st = getItemOverallStatus(item), s1 = getStockStatus(item.home1, item.threshold), s2 = getStockStatus(item.home2, item.threshold);
   const icon = getCategoryIcon(item.category), buyUnit = item.buyUnit || item.unit || '個';
   const q1 = getSuggestedBuyQty(item, 'home1'), q2 = getSuggestedBuyQty(item, 'home2');
@@ -1424,10 +1492,11 @@ function buildItemCardHtml(item, isSkippedCard) {
   const buyBadge = (isShop && !isSkippedCard) ? (totalBuy > 0 ? `<span class="buy-total-badge">計 ${totalBuy}${esc(buyUnit)} 買う</span>` : `<span class="buy-total-badge" style="background:var(--muted)">今回見送り</span>`) : '';
   const isManualStock = (s1 === 'ok' && s2 === 'ok') && (ov1 || ov2);
   const skipBtns = isShop ? `${isManualStock ? `<button type="button" class="btn-mini danger" style="padding:5px 8px;font-size:11px;white-space:nowrap" onclick="removeFromShoppingList('${item.id}')">✕ 外す</button>` : ''}<button type="button" class="btn-mini" style="padding:5px 8px;font-size:11px;white-space:nowrap" onclick="toggleSkipShopping('${item.id}')">${isSkippedCard ? '↩ 買うに戻す' : '👀 見送り'}</button>` : '';
-  const topIcon = currentLocation === 'both' ? `<button type="button" class="btn-top-icon" onclick="moveItemToTop('${item.id}')" ${items[0]?.id === item.id ? 'disabled' : ''}>⤒</button>` : '';
+  const topIcon = `<button type="button" class="btn-top-icon" onclick="moveItemToTop('${item.id}')" ${firstDisplayedId === item.id ? 'disabled' : ''}>⤒</button>`;
+  const pinBtn = `<button type="button" class="btn-pin ${item.pinned ? 'pinned' : ''}" onclick="togglePinItem('${item.id}')" aria-label="ピン留め" title="${item.pinned ? 'ピン留め解除' : 'ピン留め'}">📌</button>`;
   const actions = (isReorderMode && currentView === 'all')
     ? `<div class="item-card-actions">${topIcon}<span class="drag-handle" ontouchstart="startTouchDrag(event,'${item.id}')" onmousedown="startTouchDrag(event,'${item.id}')">≡</span></div>`
-    : `<div class="item-card-actions"><button type="button" class="btn-edit" onclick="openEditModal('${item.id}')">✎</button></div>`;
+    : `<div class="item-card-actions">${pinBtn}<button type="button" class="btn-edit" onclick="openEditModal('${item.id}')">✎</button></div>`;
   const subBar = isShop ? `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px"><div>${buyBadge}</div><div style="display:flex;align-items:center;gap:4px;margin-left:auto">${skipBtns}</div></div>` : '';
   const shopBox = (homeKey, q) => `<div><div class="counter-row"><button type="button" class="btn-step minus" onclick="adjustBuyQty('${item.id}','${homeKey}',-1)" ${q<=0?'disabled':''}>−</button><div class="stock-val">${q}<small>${q<=0?'見送り':esc(buyUnit)+'買う'}</small></div><button type="button" class="btn-step ${homeKey==='home1'?'plus-h1':'plus-h2'}" onclick="adjustBuyQty('${item.id}','${homeKey}',1)">＋</button></div><button type="button" class="btn-bought" onclick="completeBuy('${item.id}','${homeKey}')" ${q<=0?'disabled':''}>${q<=0?'今回見送り':'✔ 買った'}</button></div>`;
   let stockHtml = '';
@@ -1444,7 +1513,8 @@ function buildItemCardHtml(item, isSkippedCard) {
     const k = currentLocation;
     stockHtml = `<div class="home-box ${k==='home1'?s1:s2}"><div class="home-box-head"><span class="home-label ${k==='home1'?'h1':'h2'}">${esc(k==='home1'?houseNames.home1:houseNames.home2)}</span></div><div class="counter-row"><button type="button" class="btn-step minus" onclick="changeStock('${item.id}','${k}',-1)">−</button><div class="stock-val inline-val">${item[k]}<small>${esc(item.unit)}</small></div><button type="button" class="btn-step ${k==='home1'?'plus-h1':'plus-h2'}" onclick="changeStock('${item.id}','${k}',1)">＋</button></div></div>`;
   }
-  return `<article class="item-card ${st} ${isSkippedCard?'skipped':''}" data-id="${esc(item.id)}"><div class="item-top" ${isShop?'style="margin-bottom:6px"':''}><div class="item-info"><div class="item-emoji">${esc(icon)}</div><div style="min-width:0;flex:1"><div class="item-title-row"><h3 class="item-name">${esc(item.name)}</h3></div><div class="item-meta">${esc(item.category)}${item.memo?' ・ '+esc(item.memo):''}</div></div></div>${actions}</div>${subBar}${stockHtml}</article>`;
+  const usageMeta = currentSortMode === 'usage' ? ` ・ 使用${Number(item.useCount) || 0}回` : '';
+  return `<article class="item-card ${st} ${item.pinned?'pinned-card':''} ${isSkippedCard?'skipped':''}" data-id="${esc(item.id)}"><div class="item-top" ${isShop?'style="margin-bottom:6px"':''}><div class="item-info"><div class="item-emoji">${esc(icon)}</div><div style="min-width:0;flex:1"><div class="item-title-row"><h3 class="item-name">${esc(item.name)}</h3></div><div class="item-meta">${esc(item.category)}${item.memo?' ・ '+esc(item.memo):''}${usageMeta}</div></div></div>${actions}</div>${subBar}${stockHtml}</article>`;
 }
 function renderItems() {
   updateStats(); if (currentView === 'shopping') renderManualItems();
@@ -1456,13 +1526,15 @@ function renderItems() {
   if (currentView === 'shopping') {
     const active = sorted.filter(it => !skippedShoppingIds.includes(it.id)), skipped = sorted.filter(it => skippedShoppingIds.includes(it.id));
     const hasManual = !!(document.getElementById('manual-list')?.innerHTML || '').trim();
-    container.innerHTML = active.length ? active.map(it => buildItemCardHtml(it, false)).join('') : (hasManual ? '' : `<div class="empty-box"><div class="empty-icon">🛒</div><p class="empty-title">今すぐ買い足すものはありません</p><p class="empty-sub">上の検索バーから追加、または下の見送り欄から戻せます</p></div>`);
-    if (skipped.length) { skipSec.classList.remove('hidden'); skipBox.innerHTML = skipped.map(it => buildItemCardHtml(it, true)).join(''); }
+    const firstActiveId = active[0]?.id || null;
+    container.innerHTML = active.length ? active.map(it => buildItemCardHtml(it, false, firstActiveId)).join('') : (hasManual ? '' : `<div class="empty-box"><div class="empty-icon">🛒</div><p class="empty-title">今すぐ買い足すものはありません</p><p class="empty-sub">上の検索バーから追加、または下の見送り欄から戻せます</p></div>`);
+    if (skipped.length) { skipSec.classList.remove('hidden'); skipBox.innerHTML = skipped.map(it => buildItemCardHtml(it, true, null)).join(''); }
     else { skipSec.classList.add('hidden'); skipBox.innerHTML = ''; }
     return;
   }
   skipSec.classList.add('hidden');
-  container.innerHTML = sorted.length ? sorted.map(it => buildItemCardHtml(it, false)).join('') : `<div class="empty-box"><div class="empty-icon">📦</div><p class="empty-title">該当する在庫がありません</p><p class="empty-sub">検索バーに未登録の商品名を入れるとそのまま新規登録できます</p></div>`;
+  const firstId = sorted[0]?.id || null;
+  container.innerHTML = sorted.length ? sorted.map(it => buildItemCardHtml(it, false, firstId)).join('') : `<div class="empty-box"><div class="empty-icon">📦</div><p class="empty-title">該当する在庫がありません</p><p class="empty-sub">検索バーに未登録の商品名を入れるとそのまま新規登録できます</p></div>`;
 }
 
 /* ================= 移動・プラン・モーダル・バックアップ ================= */
@@ -1498,7 +1570,12 @@ function completeTransfer(trId) {
   const tr = transferItems[idx];
   if (!tr.isUnregistered && tr.itemId) {
     const linked = items.find(i => i.id === tr.itemId);
-    if (linked) { const moveAmt = Math.min(Number(linked[tr.fromHome]) || 0, Number(tr.qty) || 0); linked[tr.fromHome] = Math.max(0, (Number(linked[tr.fromHome]) || 0) - moveAmt); linked[tr.toHome] = (Number(linked[tr.toHome]) || 0) + moveAmt; }
+    if (linked) {
+      const moveAmt = Math.min(Number(linked[tr.fromHome]) || 0, Number(tr.qty) || 0);
+      linked[tr.fromHome] = Math.max(0, (Number(linked[tr.fromHome]) || 0) - moveAmt);
+      linked[tr.toHome] = (Number(linked[tr.toHome]) || 0) + moveAmt;
+      recordItemUsage(linked);
+    }
   }
   transferItems.splice(idx, 1); saveItems(); renderAllViews(); showToast(`「${tr.itemName}」の移動を完了しました`);
 }
@@ -1587,8 +1664,18 @@ function handleFormSubmit(e) {
   const unit = (document.getElementById('item-unit').value || '個').trim(), buyUnit = (document.getElementById('item-buy-unit').value || '').trim();
   recordUnitUsage(unit); if (buyUnit) recordUnitUsage(buyUnit);
   const data = { name, category: document.getElementById('item-category').value, unit, buyUnit, packSize: Math.max(1, Number(document.getElementById('item-pack-size').value) || 1), home1: Math.max(0, Number(document.getElementById('item-stock-home1').value) || 0), home2: Math.max(0, Number(document.getElementById('item-stock-home2').value) || 0), threshold: Math.max(0, Number(document.getElementById('item-threshold').value) || 0), memo: document.getElementById('item-memo').value.trim() };
-  if (id) { const idx = items.findIndex(i => i.id === id); if (idx !== -1) items[idx] = { ...items[idx], ...data }; showToast('変更を保存しました'); }
-  else { items.unshift({ id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), buyOverride: { home1: null, home2: null }, ...data }); clearSearch(); showToast('新しい商品を追加しました'); }
+  if (id) {
+    const idx = items.findIndex(i => i.id === id);
+    if (idx !== -1) {
+      items[idx] = { ...items[idx], ...data };
+      recordItemUsage(items[idx]);
+    }
+    showToast('変更を保存しました');
+  } else {
+    items.unshift({ id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), buyOverride: { home1: null, home2: null }, pinned: false, useCount: 0, ...data });
+    clearSearch();
+    showToast('新しい商品を追加しました');
+  }
   saveItems(); closeModal(); renderAllViews();
 }
 function deleteCurrentItem() { const it = items.find(i => i.id === document.getElementById('edit-id').value); if (!it) return; pendingConfirmAction = 'single'; document.getElementById('confirm-message').textContent = `「${it.name}」をリストから削除します。`; document.getElementById('confirm-modal').classList.remove('hidden'); }
