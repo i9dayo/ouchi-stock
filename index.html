@@ -366,10 +366,10 @@ main{max-width:680px;margin:auto;padding:14px 16px}
   <!-- 設定画面 -->
   <section id="io-section" class="io-panel hidden">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <div id="settings-sub-title" style="font-size:15px;font-weight:800;color:#0f172a">⚙️ 設定</div>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="btn-mini" onclick="openSettingsMenu()">メニューへ</button>
-        <button type="button" class="btn-mini" onclick="setView('all')">在庫一覧に戻る</button>
+      <div id="settings-sub-title" style="font-size:15px;font-weight:800;color:#0f172a;min-width:0;flex:1">⚙️ 設定</div>
+      <div style="display:flex;gap:6px;flex:none">
+        <button type="button" class="btn-mini" style="white-space:nowrap;flex:none" onclick="openSettingsMenu()">メニューへ</button>
+        <button type="button" class="btn-mini" style="white-space:nowrap;flex:none" onclick="setView('all')">一覧に戻る</button>
       </div>
     </div>
 
@@ -408,7 +408,7 @@ main{max-width:680px;margin:auto;padding:14px 16px}
       <div class="cloud-status-card">
         <div style="min-width:0;flex:1">
           <div id="cloud-user-status" style="font-size:12px;font-weight:800;color:#0f172a">未ログイン（端末内のみ保存中）</div>
-          <div id="cloud-user-email" style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">設定を保存後にログインできます</div>
+          <div id="cloud-user-email" style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">ログインすると自動同期されます</div>
         </div>
         <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end">
           <button type="button" id="btn-google-login" class="btn-primary" style="padding:8px 12px;font-size:12px" onclick="signInWithGoogle()">Googleでログイン</button>
@@ -422,14 +422,8 @@ main{max-width:680px;margin:auto;padding:14px 16px}
         <span id="cloud-local-version">ローカル版: 0</span>
       </div>
 
-      <div>
-        <label style="display:block;font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">Firebase設定（firebaseConfig の内容）</label>
-        <textarea id="firebase-config-input" class="io-textarea" placeholder='Firebaseの「const firebaseConfig = { ... };」をそのまま貼り付けてください'></textarea>
-      </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">
-        <button type="button" class="btn-primary" style="padding:8px 14px;font-size:12px" onclick="saveFirebaseConfig()">設定を保存して接続</button>
         <button type="button" class="btn-mini" onclick="forceCloudPull()">☁️ クラウドから最新読込</button>
-        <button type="button" class="btn-mini danger" onclick="clearFirebaseConfig()">設定解除</button>
       </div>
     </div>
 
@@ -763,23 +757,6 @@ function saveItems(skipCloudSync = false, explicitUpdatedAt = null) {
 }
 
 /* ================= 最強Googleログイン＆上書き防止クラウド同期 ================= */
-function parseFirebaseConfigInput(rawText) {
-  const text = (rawText || '').trim();
-  if (!text) return null;
-  try {
-    const parsed = JSON.parse(text);
-    return (parsed && parsed.apiKey && parsed.projectId) ? parsed : null;
-  } catch (e) {
-    const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
-    const extracted = {};
-    keys.forEach(k => {
-      const m = text.match(new RegExp(k + '\\s*:\\s*["\']([^"\']+)["\']'));
-      if (m?.[1]) extracted[k] = m[1].trim();
-    });
-    return (extracted.apiKey && extracted.projectId) ? extracted : null;
-  }
-}
-
 function updateSyncBadge(mode, label) {
   const pill = document.getElementById('sync-status-pill');
   if (!pill) return;
@@ -833,24 +810,16 @@ function updateCloudUI() {
       updateSyncBadge('', '未ログイン');
     } else {
       statusEl.textContent = '未設定（端末内のみ保存中）';
-      emailEl.textContent = '下にfirebaseConfigを貼り付けて保存してください';
+      emailEl.textContent = 'ログインすると自動同期されます';
       updateSyncBadge('', '端末保存');
     }
   }
 }
 
 function initFirebaseFromSavedConfig() {
-  const savedCfgStr = localStorage.getItem(FB_CONFIG_KEY);
-  const inputEl = document.getElementById('firebase-config-input');
-  const cfg = savedCfgStr ? parseFirebaseConfigInput(savedCfgStr) : DEFAULT_FIREBASE_CONFIG;
-  if (inputEl && !inputEl.value) {
-    inputEl.value = JSON.stringify(cfg || DEFAULT_FIREBASE_CONFIG, null, 2);
-  }
   if (typeof firebase === 'undefined') { updateCloudUI(); return; }
-  if (!cfg) { updateCloudUI(); return; }
-
   try {
-    fbApp = !firebase.apps.length ? firebase.initializeApp(cfg) : firebase.app();
+    fbApp = !firebase.apps.length ? firebase.initializeApp(DEFAULT_FIREBASE_CONFIG) : firebase.app();
     fbAuth = firebase.auth();
     fbDb = firebase.firestore();
 
@@ -871,43 +840,11 @@ function initFirebaseFromSavedConfig() {
   }
 }
 
-function saveFirebaseConfig() {
-  const parsed = parseFirebaseConfigInput(document.getElementById('firebase-config-input')?.value || '');
-  if (!parsed) return showToast('firebaseConfig（apiKey / projectId）を確認してください');
-  const pretty = JSON.stringify(parsed, null, 2);
-  localStorage.setItem(FB_CONFIG_KEY, pretty);
-  document.getElementById('firebase-config-input').value = pretty;
-  if (!fbApp) {
-    initFirebaseFromSavedConfig();
-    showToast('Firebase設定を保存しました！続けてログインできます');
-  } else {
-    showToast('設定を保存しました（再読み込みします）');
-    setTimeout(() => location.reload(), 800);
-  }
-}
-
-function clearFirebaseConfig() {
-  clearTimeout(cloudPushTimer);
-  if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
-  if (fbAuth && currentUser) fbAuth.signOut().catch(() => {});
-  localStorage.removeItem(FB_CONFIG_KEY);
-  currentUser = null;
-  fbApp = null;
-  const inputEl = document.getElementById('firebase-config-input');
-  if (inputEl) inputEl.value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
-  updateCloudUI();
-  showToast('Firebase設定を解除しました');
-}
-
 async function signInWithGoogle() {
   if (!isWebOriginSupportedForAuth()) {
     return showToast('content:// やローカルファイルからはログインできません。https:// から開いてください');
   }
-  if (!fbAuth) {
-    const raw = document.getElementById('firebase-config-input')?.value || '';
-    if (raw.trim()) saveFirebaseConfig();
-    if (!fbAuth) return showToast('先にfirebaseConfigを貼り付けて保存してください');
-  }
+  if (!fbAuth) return showToast('Firebaseの初期化に失敗しました');
   try {
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
